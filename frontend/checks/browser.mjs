@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict'
+import { mkdirSync } from 'node:fs'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+
+const mode = process.argv[2] || 'demo'
+const base = 'http://127.0.0.1:5181'
+process.env.API_TARGET = 'http://127.0.0.1:' + (mode === 'accounts' ? 4112 : 4113)
+process.env.WEB_PORT = '5181'
+const errors = []
+const folder = 'checks/screenshots'
+mkdirSync(folder, { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const server = await preview()
+const click = (page, name) => page.getByRole('button', { name, exact: true }).click()
+const row = (p, text) => p.locator('tbody tr').filter({ hasText: text }).first()
+const fill = (page, name, value) => page.getByLabel(name).fill(String(value))
+const show = (page, text) => page.getByText(text, { exact: true }).first().waitFor()
+async function snap(p, name) {
+  await p.evaluate(() => document.fonts.ready)
+  await p.screenshot({ path: folder + '/' + name + '.png', fullPage: true })
+}
+async function login(site) {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 940 } })
+  p.setDefaultTimeout(9000)
+  p.on('pageerror', (e) => errors.push(e.message))
+  await p.goto(base)
+  await p.locator('select').selectOption(site)
+  if (site === 'FAC') await snap(p, 'login')
+  await click(p, 'Sign in')
+  await show(p, 'Live')
+  return p
+}
+async function submit(p, name) {
+  const dialog = p.getByRole('dialog')
+  await click(dialog, name)
+  await dialog.waitFor({ state: 'hidden' })
+}
+async function demo() {
+  const fac = await login('FAC')
+  const s = await login('S1')
+  await show(fac, '1,600')
+  await show(fac, 'PB-103 remains available')
+  await snap(fac, 'review')
+  await click(fac, 'Confirm recall')
+  await submit(fac, 'Confirm recall')
+  await show(s, 'Active recall · DEMO-01')
+  assert(await row(s, 'PB-101').getByRole('button', { name: 'Blocked' }).isDisabled())
+  const denied = await s.request.post(base + '/api/actions/sale', {
+    headers: { Origin: base, 'Idempotency-Key': crypto.randomUUID() },
+    data: { batchId: 'PB-101', units: 1 },
+  })
+  assert.equal(denied.status(), 409)
+  await snap(s, 'retailer')
+  await click(s, 'Acknowledge')
+  await submit(s, 'Acknowledge recall')
+  await click(row(s, 'PB-103'), 'Record sale')
+  await submit(s, 'Record sale')
+  await row(s, 'PB-103').getByText('139').first().waitFor()
+  for (const id of ['PB-101', 'PB-102']) {
+    await click(s.locator('.batchRow').filter({ hasText: id }), 'Record hold')
+    await submit(s, 'Record hold')
+  }
+  await show(fac, '400 held of 1,000 on site')
+  await show(fac, '600 still to hold')
+  await fac.locator('.toast').waitFor({ state: 'hidden' })
+  await snap(fac, 'progress')
+  await Promise.all([fac.reload(), s.reload()])
+  await show(fac, '400 held of 1,000 on site')
+  await show(s, '250 / 250 held')
+  await row(s, 'PB-103').getByText('139').first().waitFor()
+  await s.setViewportSize({ width: 390, height: 844 })
+  assert(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await snap(s, 'mobile')
+  const s2 = await login('S2')
+  await click(s2, 'Trace explorer')
+  await fill(s2, 'Trace code', 'BILL-0001')
+  await click(s2, 'Trace')
+  await show(s2, 'SUN-01')
+  await show(s2, 'OAT-01')
+  await snap(s2, 'trace')
+  await click(fac, 'Activity')
+  await fac.getByText(/isolated 250/).waitFor()
+  console.log(
+    'Demo passed: live alert, blocked sale, 139 remaining, 400 isolated, reload, mobile and trace.',
+  )
+  return fac
+}
+
+async function accounts() {
+  const mill = await login('SUP-1')
+  const fac = await login('FAC')
+  const depot = await login('W1')
+  const store = await login('S1')
+  await click(mill, 'Register lot')
+  await fill(mill, 'Lot code', 'SEED-X')
+  await fill(mill, 'Ingredient', 'Seeds')
+  await fill(mill, 'Quantity in grams', 400)
+  await submit(mill, 'Register lot')
+  await click(fac, 'Receive')
+  await submit(fac, 'Receive ingredient')
+  await click(fac, 'Create batch')
+  await fill(fac, 'Batch code', 'FRESH-12')
+  await fill(fac, 'SKU', 'PLAIN')
+  await fill(fac, 'Product name', 'Plain bar')
+  await fill(fac, 'Bars produced', 12)
+  await fill(fac, 'SEED-X', 150)
+  await submit(fac, 'Create batch')
+  for (const [from, to, id] of [
+    [fac, depot, 'W1'],
+    [depot, store, 'S1'],
+  ]) {
+    await click(from, 'Dispatch')
+    await from.getByLabel('Destination').selectOption(id)
+    await fill(from, 'FRESH-12', 12)
+    await submit(from, 'Dispatch stock')
+    await click(to, 'Transfers')
+    await click(to, 'Receive')
+    await submit(to, 'Receive shipment')
+    await click(to, 'Inventory')
+  }
+  await click(store, 'Record sale')
+  await fill(store, 'FRESH-12', 2)
+  await submit(store, 'Record sale')
+  await click(mill, 'Report concern')
+  await fill(mill, 'Reason for reporting', 'Fictional test concern')
+  await submit(mill, 'Report concern')
+  await fac.locator('nav button').filter({ hasText: 'Recall center' }).click()
+  await click(fac, 'Confirm recall')
+  await submit(fac, 'Confirm recall')
+  await show(fac, '0 held of 10 on site')
+  await fac.locator('.metrics>div').filter({ hasText: 'Sold' }).getByText('2', { exact: true }).waitFor()
+  await show(store, 'Blocked')
+  console.log(
+    'Accounts-only passed: register, receive, make 12, dispatch twice, sell 2, recall 10 on site.',
+  )
+  return fac
+}
+try {
+  const fac = await (mode === 'accounts' ? accounts() : demo())
+  assert.deepEqual(errors, [])
+  await Promise.all([
+    fac.waitForResponse((r) => r.url().endsWith('/api/logout')),
+    click(fac, 'Sign out'),
+  ])
+} catch (error) {
+  for (const c of browser.contexts()) {
+    const p = c.pages()[0]
+    if (p) console.log((await p.locator('body').innerText()).slice(-650))
+  }
+  console.log(errors)
+  throw error
+} finally {
+  await browser.close()
+  server.httpServer.closeAllConnections()
+  server.httpServer.close()
+}

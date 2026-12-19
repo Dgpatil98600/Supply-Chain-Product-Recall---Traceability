@@ -1,0 +1,236 @@
+import test, { before, after } from 'node:test'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+import { randomUUID } from 'node:crypto'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { io } from 'socket.io-client'
+import mongoose from 'mongoose'
+import { createApp } from '../src/app.js'
+import { connect } from '../src/database.js'
+import { seed } from '../scripts/import.js'
+import { startReplica } from '../scripts/replica.js'
+
+const origin = 'http://127.0.0.1:6173'
+const dir = mkdtempSync(resolve('test-mongo-'))
+let replica, app, url
+const sockets = []
+before(async () => {
+  replica = await startReplica(dir)
+  app = createApp(origin)
+  app.http.listen(0, '127.0.0.1')
+  await once(app.http, 'listening')
+  url = 'http://127.0.0.1:' + app.http.address().port
+})
+after(async () => {
+  sockets.forEach((s) => s.close())
+  await app?.io.close()
+  await mongoose.disconnect()
+  if (replica) {
+    await replica.stop()
+    rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+  }
+})
+async function fresh(mode) {
+  await mongoose.disconnect()
+  await connect(replica.uri, 'recallchain_test_' + mode)
+  await seed(mode === 'race' ? 'demo' : mode)
+}
+async function request(path, status, cookie = '', body, key = randomUUID()) {
+  const res = await fetch(url + '/api/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { origin, cookie, 'Content-Type': 'application/json', 'Idempotency-Key': key },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const data = await res.json()
+  if (status) assert.equal(res.status, status, path + ' ' + (data.error || ''))
+  return { data, status: res.status, cookie: res.headers.get('set-cookie')?.split(';')[0] }
+}
+async function login(account) {
+  const { cookie } = await request('login', 200, '', { account, password: 'drill-' + account })
+  return {
+    get: (path = 'state', status = 200) => request(path, status, cookie).then((r) => r.data),
+    post: (action, body, status = 201, key) =>
+      request('actions/' + action, status, cookie, body, key).then((r) => (status ? r.data : r.status)),
+    async live() {
+      const socket = io(url, {
+        transports: ['websocket'],
+        extraHeaders: { cookie, origin },
+        forceNew: true,
+      })
+      sockets.push(socket)
+      await once(socket, 'connect', { signal: AbortSignal.timeout(5000) })
+      return socket
+    },
+  }
+}
+const notice = { id: 'DEMO-01' }
+const lookup = (rows, code) => rows.find((row) => row._id === code)
+test(
+  'demo review, scoped trace, live recall, interception, holds and reconnect',
+  { timeout: 30000 },
+  async () => {
+    await fresh('demo')
+    await assert.rejects(seed('demo'), /already in use/)
+    await request('state', 401)
+    assert.equal((await fetch(url + '/api/login', { method: 'POST' })).status, 403)
+    const [fac, s1, s2, s4, w1, mill] = await Promise.all(
+      ['FAC', 'S1', 'S2', 'S4', 'W1', 'SUP-2'].map(login),
+    )
+    await s1.get('reviews/DEMO-01', 403)
+    await s1.post('confirm', notice, 403)
+    await s1.get('trace/BILL-0001', 404)
+    await s1.get('trace/UNKNOWN', 404)
+    const trace = await s2.get('trace/BILL-0001')
+    assert.deepEqual(
+      trace.batches.map((b) => b._id),
+      ['PB-101'],
+    )
+    assert.deepEqual(trace.lots.map((l) => l._id).sort(), ['OAT-01', 'SUN-01'])
+    assert.deepEqual(
+      trace.lots.filter((l) => l.notice).map((l) => l._id),
+      ['SUN-01'],
+    )
+    assert.equal(trace.sale.units, 2)
+    assert.equal((await mill.get()).sales.length, 0)
+    await mill.post('notice', { lotId: 'SUN-01', reason: 'Wrong supplier' }, 404)
+    const preview = await fac.get('reviews/DEMO-01')
+    const x = preview.snapshot
+    assert.deepEqual(
+      [x.total, x.onHand, x.inTransit, x.sold, x.linked, x.customers, x.anonymous],
+      [1600, 1000, 100, 500, 350, 93, 150],
+    )
+    assert.deepEqual(
+      x.breakdown.map((row) => row.onHand),
+      [0, 100, 100, 400, 100, 300, 0],
+    )
+    assert.equal(preview.sameSku[0]._id, 'PB-103')
+    assert.equal(JSON.stringify(preview).includes('customerRef'), false)
+    const stock = async (id) => lookup((await s1.get()).batches, id)
+    assert.equal((await stock('PB-101')).available, 250)
+    const socket = await s1.live()
+    const offline = await s2.live()
+    offline.disconnect()
+    const other = await s4.live()
+    const unrelated = []
+    other.on('changed', (e) => unrelated.push(e))
+    const alert = once(socket, 'changed', { signal: AbortSignal.timeout(5000) })
+    await fac.post('confirm', notice)
+    assert.deepEqual(await alert, [notice])
+    await fac.post('confirm', notice, 409)
+    offline.connect()
+    await once(offline, 'connect', { signal: AbortSignal.timeout(5000) })
+    assert.equal((await s2.get()).recalls.length, 1)
+    assert.equal(lookup((await s2.get()).shipments, 'SH-015').intercept, notice.id)
+    await s2.post('receive', { id: 'SH-015' }, 409)
+    await w1.post('dispatch', { batchId: 'PB-101', toId: 'S1', units: 1 }, 409)
+    await s1.post('sale', { batchId: 'PB-101', units: 1 }, 409)
+    assert.equal((await stock('PB-101')).units, 250)
+    assert.equal((await stock('PB-103')).units, 140)
+    await s1.post('sale', { batchId: 'PB-103', units: 1 })
+    assert.equal((await stock('PB-103')).units, 139)
+    await s1.post('acknowledge', notice)
+    await s1.post('acknowledge', notice, 409)
+    await s4.post('acknowledge', notice, 404)
+    const hold = { ...notice, batchId: 'PB-101', units: 125 }
+    await s1.post('hold', { ...hold, units: 300 }, 409)
+    await s4.post('hold', hold, 404)
+    await s1.post('hold', { ...hold, batchId: 'PB-103' }, 403)
+    const key = randomUUID()
+    const first = await s1.post('hold', hold, 201, key)
+    assert.deepEqual(await s1.post('hold', hold, 200, key), first)
+    await s1.post('hold', { ...hold, units: 126 }, 409)
+    await s1.post('hold', hold)
+    await s1.post('hold', { ...hold, batchId: 'PB-102', units: 150 })
+    const updated = await fac.get('reviews/DEMO-01')
+    assert.deepEqual(updated.snapshot, x)
+    assert.equal(
+      updated.actions.reduce((sum, a) => sum + (a.units || 0), 0),
+      400,
+    )
+    assert.equal((await s2.get()).actions.length, 0)
+    assert.deepEqual(unrelated, [])
+    assert.deepEqual((await s4.get()).recalls, [])
+    const oat = await mill.post('notice', { lotId: 'OAT-01', reason: 'Overlap' })
+    assert.equal((await fac.post('confirm', oat, 409)).recallId, notice.id)
+    sockets.forEach((s) => s.disconnect())
+  },
+)
+
+test('empty start, validation, ownership and simultaneous last-unit sales', async () => {
+  await fresh('accounts')
+  const [mill, fac, depot, store, wrong] = await Promise.all(
+    ['SUP-1', 'FAC', 'W1', 'S1', 'S2'].map(login),
+  )
+  assert.equal((await fac.get()).batches.length, 0)
+  const lot = { id: 'LOT-X', ingredient: 'Seeds', grams: 100 }
+  const production = {
+    id: 'BAR-X',
+    sku: 'X',
+    product: 'Test bar',
+    units: 12,
+    inputs: [{ lotId: lot.id, grams: 80 }],
+  }
+  await mill.post('lot', lot)
+  await fac.post('produce', production, 409)
+  await fac.post('receiveLot', { id: lot.id })
+  await fac.post('receiveLot', { id: lot.id }, 409)
+  const missingInput = { lotId: 'MISSING', grams: 5 }
+  await fac.post('produce', { ...production, inputs: [...production.inputs, missingInput] }, 409)
+  assert.equal(lookup((await fac.get()).lots, lot.id).remaining, 100)
+  await fac.post('produce', production)
+  assert.equal(lookup((await fac.get()).lots, lot.id).remaining, 20)
+  await fac.post('produce', { ...production, id: 'TOO-MUCH' }, 409)
+  const goods = { batchId: production.id, units: 12 }
+  await fac.post('dispatch', { ...goods, toId: 'S1' }, 403)
+  const shipment = await fac.post('dispatch', { ...goods, toId: 'W1' })
+  await depot.post('receive', shipment)
+  const delivery = await depot.post('dispatch', { ...goods, toId: 'S1' })
+  await wrong.post('receive', delivery, 404)
+  await store.post('receive', delivery)
+  await store.post('receive', delivery, 409)
+  for (const units of [0, -1, 1.5, '1']) await store.post('sale', { ...goods, units }, 400)
+  await store.post('sale', { ...goods, actor: 'S2' }, 400)
+  await store.post('sale', { ...goods, units: 13 }, 409)
+  await store.post('sale', { ...goods, units: 2 })
+  const concern = await mill.post('notice', { lotId: lot.id, reason: 'Review requested' })
+  await fac.post('confirm', concern)
+  const { snapshot } = await fac.get('reviews/' + concern.id)
+  assert.deepEqual([snapshot.onHand, snapshot.sold], [10, 2])
+  await fac.post('produce', { ...production, id: 'REUSE', inputs: [{ lotId: lot.id, grams: 1 }] }, 409)
+  await mill.post('lot', { ...lot, id: 'OTHER' })
+  await fac.post('receiveLot', { id: 'OTHER' })
+  await fac.post('produce', {
+    ...production,
+    id: 'FINAL',
+    units: 1,
+    inputs: [{ lotId: 'OTHER', grams: 30 }],
+  })
+  const final = { batchId: 'FINAL', units: 1 }
+  await depot.post('receive', await fac.post('dispatch', { ...final, toId: 'W1' }))
+  await store.post('receive', await depot.post('dispatch', { ...final, toId: 'S1' }))
+  const outcomes = await Promise.all([store.post('sale', final, 0), store.post('sale', final, 0)])
+  assert.deepEqual(outcomes.sort(), [201, 409])
+  assert.equal(lookup((await store.get()).batches, 'FINAL').units, 0)
+})
+
+test('confirmation recomputes a stale preview and serializes a concurrent sale', async () => {
+  await fresh('race')
+  const [fac, store] = await Promise.all(['FAC', 'S1'].map(login))
+  const review = () => fac.get('reviews/DEMO-01').then((r) => r.snapshot)
+  assert.equal((await review()).sold, 500)
+  const sale = { batchId: 'PB-101', units: 1 }
+  const key = randomUUID()
+  const duplicate = await Promise.all([store.post('sale', sale, 0, key), store.post('sale', sale, 0, key)])
+  assert.deepEqual(duplicate.sort(), [200, 201])
+  await store.post('sale', sale, 200, key)
+  await store.post('sale', { ...sale, units: 2 }, 409, key)
+  const [status] = await Promise.all([store.post('sale', sale, 0), fac.post('confirm', notice)])
+  assert.ok([201, 409].includes(status))
+  const snapshot = await review()
+  const expected = status === 201 ? 502 : 501
+  assert.equal(snapshot.sold, expected)
+  assert.equal(snapshot.onHand, 1500 - expected)
+  await store.post('sale', sale, 409)
+  assert.equal(lookup((await store.get()).batches, 'PB-101').units, 750 - expected)
+})

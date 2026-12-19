@@ -1,0 +1,26 @@
+[
+  {
+    "_id": "SUN-01",
+    "ingredient": "Sunflower seeds",
+    "supplierId": "SUP-1",
+    "receivedBy": "FAC",
+    "receivedOn": "2026-10-01",
+    "receivedKg": 16
+  },
+  {
+    "_id": "SUN-02",
+    "ingredient": "Sunflower seeds",
+    "supplierId": "SUP-1",
+    "receivedBy": "FAC",
+    "receivedOn": "2026-10-01",
+    "receivedKg": 8
+  },
+  {
+    "_id": "OAT-01",
+    "ingredient": "Oats",
+    "supplierId": "SUP-2",
+    "receivedBy": "FAC",
+    "receivedOn": "2026-10-01",
+    "receivedKg": 48
+  }
+]

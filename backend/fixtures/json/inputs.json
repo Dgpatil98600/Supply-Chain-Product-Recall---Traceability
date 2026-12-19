@@ -1,0 +1,38 @@
+[
+  {
+    "_id": "IN-1",
+    "lotId": "SUN-01",
+    "batchId": "PB-101",
+    "kg": 10
+  },
+  {
+    "_id": "IN-2",
+    "lotId": "SUN-01",
+    "batchId": "PB-102",
+    "kg": 6
+  },
+  {
+    "_id": "IN-3",
+    "lotId": "SUN-02",
+    "batchId": "PB-103",
+    "kg": 8
+  },
+  {
+    "_id": "IN-4",
+    "lotId": "OAT-01",
+    "batchId": "PB-101",
+    "kg": 20
+  },
+  {
+    "_id": "IN-5",
+    "lotId": "OAT-01",
+    "batchId": "PB-102",
+    "kg": 12
+  },
+  {
+    "_id": "IN-6",
+    "lotId": "OAT-01",
+    "batchId": "PB-103",
+    "kg": 16
+  }
+]
