@@ -111,8 +111,8 @@ test(
       [1600, 1000, 100, 500, 350, 93, 150],
     )
     assert.deepEqual(
-      x.breakdown.map((row) => row.onHand),
-      [0, 100, 100, 400, 100, 300, 0],
+      Object.fromEntries(x.breakdown.map((row) => [row.id, row.onHand])),
+      { FAC: 0, W1: 100, W2: 100, S1: 400, S2: 100, S3: 300, S4: 0 },
     )
     assert.equal(preview.sameSku[0]._id, 'PB-103')
     assert.equal(JSON.stringify(preview).includes('customerRef'), false)
@@ -353,4 +353,43 @@ test('trace and stock history expose only authorized legs, lots and local receip
   const local = await store.get('trace/PB-101')
   assert.deepEqual(local.sales, [{ batchId: 'PB-101', site: 'S1', units: 150 }])
   assert.deepEqual(local.shipments.map((s) => s._id), ['SH-007'])
+})
+
+test('only the factory can export a preview or confirmation with current site holds', async () => {
+  await fresh('export')
+  const [fac, store, depot, supplier] = await Promise.all(['FAC', 'S1', 'W2', 'SUP-1'].map(login))
+  const path = 'reviews/DEMO-01/report.csv'
+  await request(path, 401)
+  for (const user of [store, depot, supplier]) await user.get(path, 403)
+  await fac.get('reviews/BAD%20CODE/report.csv', 400)
+  await fac.get('reviews/UNKNOWN/report.csv', 404)
+
+  async function download(phase) {
+    const response = await fetch(url + '/api/' + path, { headers: { cookie: fac.cookie } })
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('content-type'), /^text\/csv/)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
+    assert.ok(response.headers.get('content-disposition').includes('RecallChain-DEMO-01-' + phase))
+    const csv = await response.text()
+    assert.doesNotMatch(csv, /customerRef|BILL-|C-121|PB-103|passwordHash/i)
+    const rows = csv.trim().split('\r\n')
+    assert.ok(rows[0].includes('"Quantity basis"'))
+    assert.ok(rows[1].includes('"Demo Seed Mill","SUN-01","Sunflower seeds"'))
+    assert.ok(rows[1].includes('"PB-101 | PB-102","CHOCO | BERRY"'))
+    return rows
+  }
+  const preview = await download('preview')
+  assert.ok(preview[1].includes('"Current preview"'))
+  assert.ok(preview[1].endsWith(',1600,1000,100,500,"","",""'))
+  assert.ok(preview.some((r) => r.includes('"S2","Chinchwad Store",100,0,100,0,')))
+  await fac.post('confirm', notice)
+  assert.ok((await download('confirmed'))[1].endsWith(',1600,1000,100,500,0,1000,""'))
+  await store.post('acknowledge', notice)
+  for (const units of [100, 150]) await store.post('hold', { ...notice, batchId: 'PB-101', units })
+  await store.post('hold', { ...notice, batchId: 'PB-102', units: 150 })
+  const confirmed = await download('confirmed')
+  assert.ok(confirmed[1].includes('"Confirmation snapshot"'))
+  assert.ok(confirmed[1].endsWith(',1600,1000,100,500,400,600,""'))
+  assert.ok(confirmed.some((r) => /"S1","Kothrud Store",400,250,0,150,250,0,"\d{4}-/.test(r)))
+  assert.ok(confirmed.some((r) => /"S1","Kothrud Store",200,150,0,50,150,0,"\d{4}-/.test(r)))
 })

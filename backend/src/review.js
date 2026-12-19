@@ -7,7 +7,7 @@ export async function review(id, session) {
   const lot = await Lot.findById(notice.lotId).session(session).lean()
   const sites = await Site.find().session(session).lean()
   const existing = await Recall.findById(id).session(session).lean()
-  const batches = await Batch.find({ 'inputs.lotId': lot._id }).session(session).lean()
+  const batches = await Batch.find({ 'inputs.lotId': lot._id }).sort({ _id: 1 }).session(session).lean()
   const query = { batchId: { $in: batches.map((b) => b._id) } }
   const snapshot =
     existing?.snapshot ??
@@ -27,7 +27,7 @@ export async function review(id, session) {
     .lean()
   const actions = await Action.find({ recallId: id }).sort({ at: -1 }).session(session).lean()
   const overlap = batches.find((b) => b.recallId && b.recallId !== id)?.recallId
-  return { notice, lot, snapshot, sameSku, actions, overlap }
+  return { notice, lot, snapshot, sameSku, actions, overlap, sites }
 }
 
 export async function confirm(id, session) {

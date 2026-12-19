@@ -8,6 +8,7 @@ import { authenticate, authRoutes } from './auth.js'
 import { code, rules } from './validation.js'
 import { execute } from './operations.js'
 import { review } from './review.js'
+import { impactReport } from './report.js'
 import { dashboard, trace } from './queries.js'
 import { Session } from './models.js'
 
@@ -59,6 +60,13 @@ export function createApp(origin) {
   })
   api.get('/reviews/:id', async (req, res) => {
     res.json(await atomic((s) => review(code.parse(req.params.id), s)))
+  })
+  api.get('/reviews/:id/report.csv', async (req, res) => {
+    const id = code.parse(req.params.id)
+    const data = await atomic((session) => review(id, session))
+    const report = impactReport(data)
+    res.attachment(report.filename).type('text/csv').set('X-Content-Type-Options', 'nosniff')
+    res.send(report.content)
   })
   api.get('/trace/:id', async (req, res) =>
     res.json(await atomic((s) => trace(req.auth.site, code.parse(req.params.id), s))),
