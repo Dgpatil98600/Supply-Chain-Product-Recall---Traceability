@@ -31,10 +31,10 @@ after(async () => {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
   }
 })
-async function fresh(mode) {
+async function fresh(name, mode = 'demo') {
   await mongoose.disconnect()
-  await connect(replica.uri, 'recallchain_test_' + mode)
-  await seed(mode === 'race' ? 'demo' : mode)
+  await connect(replica.uri, 'recallchain_test_' + name)
+  await seed(mode)
 }
 async function request(path, status, cookie = '', body, key = randomUUID()) {
   const res = await fetch(url + '/api/' + path, {
@@ -158,7 +158,7 @@ test(
 )
 
 test('empty start, validation, ownership and simultaneous last-unit sales', async () => {
-  await fresh('accounts')
+  await fresh('accounts', 'accounts')
   const [mill, fac, depot, store, wrong] = await Promise.all(
     ['SUP-1', 'FAC', 'W1', 'S1', 'S2'].map(login),
   )
@@ -233,4 +233,53 @@ test('confirmation recomputes a stale preview and serializes a concurrent sale',
   assert.equal(snapshot.onHand, 1500 - expected)
   await store.post('sale', sale, 409)
   assert.equal(lookup((await store.get()).batches, 'PB-101').units, 750 - expected)
+})
+
+test('simultaneous production and dispatch cannot spend the same units twice', async () => {
+  await fresh('production', 'accounts')
+  const [supplier, factory, warehouse] = await Promise.all(['SUP-1', 'FAC', 'W1'].map(login))
+  await supplier.post('lot', { id: 'ONLY', ingredient: 'Seeds', grams: 100 })
+  await factory.post('receiveLot', { id: 'ONLY' })
+  const recipe = { sku: 'PLAIN', product: 'Seed bar', units: 5, inputs: [{ lotId: 'ONLY', grams: 75 }] }
+  const attempts = await Promise.all(
+    ['FIRST', 'SECOND'].map((id) => factory.post('produce', { ...recipe, id }, 0)),
+  )
+  assert.deepEqual(attempts.sort(), [201, 409])
+  const { lots, batches } = await factory.get()
+  assert.equal(lots[0].remaining, 25)
+  assert.equal(batches.length, 1)
+  const dispatch = { batchId: batches[0]._id, toId: 'W1', units: 5 }
+  const sends = await Promise.all([1, 2].map(() => factory.post('dispatch', dispatch, 0)))
+  assert.deepEqual(sends.sort(), [201, 409])
+  const { shipments } = await warehouse.get()
+  assert.equal(shipments.length, 1)
+  const receive = { id: shipments[0]._id }
+  const receipts = await Promise.all([1, 2].map(() => warehouse.post('receive', receive, 0)))
+  assert.deepEqual(receipts.sort(), [201, 409])
+  assert.equal((await warehouse.get()).batches[0].units, 5)
+  assert.equal((await factory.get()).batches[0].units, 0)
+})
+
+test('a receipt racing confirmation is either blocked in transit or included on site', async () => {
+  await fresh('receipt')
+  const [fac, store] = await Promise.all(['FAC', 'S2'].map(login))
+  const [status] = await Promise.all([
+    store.post('receive', { id: 'SH-015' }, 0),
+    fac.post('confirm', notice),
+  ])
+  assert.ok([201, 409].includes(status))
+  const { snapshot } = await fac.get('reviews/DEMO-01')
+  const shipment = lookup((await store.get()).shipments, 'SH-015')
+  const received = status === 201
+  assert.equal(Boolean(shipment.receivedAt), received)
+  assert.equal(shipment.intercept, received ? undefined : notice.id)
+  assert.equal(snapshot.inTransit, received ? 0 : 100)
+  assert.equal(snapshot.onHand, received ? 1100 : 1000)
+  const hold = { ...notice, batchId: 'PB-101', units: 75 }
+  const held = await Promise.all([1, 2].map(() => store.post('hold', hold, 0)))
+  assert.deepEqual(held.sort(), [201, 409])
+  const state = await store.get()
+  assert.equal(state.actions.length, 1)
+  assert.equal(lookup(state.batches, 'PB-101').held, 75)
+  assert.equal(lookup(state.batches, 'PB-101').units, 100)
 })

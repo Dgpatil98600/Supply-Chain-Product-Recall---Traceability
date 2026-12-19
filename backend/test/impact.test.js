@@ -35,3 +35,23 @@ test('distinct batches in union of multiple inputs', () => {
   assert.equal(impact('OAT-01').total, 2400)
   assert.equal(impact('SUN-01', 'OAT-01').total, 2400)
 })
+
+test('offsetting site discrepancies cannot pass the network-wide balance check', () => {
+  const { batches, shipments, sales } = adapt()
+  batches[0].stock.S1 -= 1
+  batches[0].stock.S2 += 1
+  assert.throws(
+    () => calculateImpact(['SUN-01'], batches, shipments, sales, sites),
+    /stock reconciliation failed/i,
+  )
+})
+
+test('the destination counts a pending transfer only in transit, with sales split by batch', () => {
+  const { breakdown } = impact('SUN-01')
+  const items = (id) => breakdown.find((s) => s.id === id).items
+  assert.deepEqual(items('S1'), [
+    { batchId: 'PB-101', units: 250, incoming: 0, sold: 150 },
+    { batchId: 'PB-102', units: 150, incoming: 0, sold: 50 },
+  ])
+  assert.deepEqual(items('S2')[1], { batchId: 'PB-102', units: 0, incoming: 100, sold: 0 })
+})
