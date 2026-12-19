@@ -1,5 +1,25 @@
 import { useEffect, useState } from 'react'
 
+export async function downloadReport(id, signal) {
+  const res = await fetch('/api/reviews/' + encodeURIComponent(id) + '/report.csv', { signal })
+  if (!res.ok || !res.headers.get('content-type')?.startsWith('text/csv')) {
+    const details = await res.json().catch(() => null)
+    throw new Error(details?.error || 'The report is unavailable. Try again.')
+  }
+  const disposition = res.headers.get('content-disposition') || ''
+  const filename = disposition.match(/;\s*filename="?([\w-]+\.csv)"?(?:;|$)/i)?.[1] || 'RecallChain-' + id + '.csv'
+  const report = await res.blob()
+  if (!report.size) throw new Error('The report was empty. Try again.')
+  const link = document.createElement('a')
+  const url = URL.createObjectURL(report)
+  link.href = url
+  link.download = filename
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export async function api(path, body, key) {
   const res = await fetch(
     '/api/' + path,

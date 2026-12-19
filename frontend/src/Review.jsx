@@ -1,15 +1,49 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Boxes,
   CheckCircle2,
+  Download,
   Factory,
   ReceiptText,
   ShieldAlert,
   Truck,
 } from 'lucide-react'
-import { useResource } from './api'
+import { downloadReport, useResource } from './api'
 import { Badge, Panel, Pending, Table, held, num, date, siteName } from './ui'
+
+function ReportButton({ id }) {
+  const controller = useRef(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => () => controller.current?.abort(), [])
+  async function download() {
+    if (controller.current) return
+    controller.current = new AbortController()
+    const { signal } = controller.current
+    setBusy(true)
+    setError('')
+    try {
+      await downloadReport(id, signal)
+    } catch (err) {
+      if (!signal.aborted) {
+        setError(err instanceof TypeError ? 'Download failed. Check your connection and retry.' : err.message)
+      }
+    } finally {
+      controller.current = null
+      if (!signal.aborted) setBusy(false)
+    }
+  }
+  return (
+    <div className="reportControl">
+      <button className="secondary exportReport" onClick={download} disabled={busy} aria-busy={busy}>
+        <Download aria-hidden="true" />
+        {busy ? 'Exporting…' : 'Export CSV'}
+      </button>
+      {error && <small role="alert">{error}</small>}
+    </div>
+  )
+}
 
 export default function Review({ state, revision, go, open }) {
   const { sites, notices } = state
@@ -47,7 +81,7 @@ export default function Review({ state, revision, go, open }) {
   ]
   return (
     <>
-      <div className="title">
+      <div className="title reviewTitle">
         <h1>Recall center</h1>
         {notices.length > 1 && (
           <select aria-label="Supplier notice" value={current} onChange={(e) => select(e.target.value)}>
@@ -58,6 +92,7 @@ export default function Review({ state, revision, go, open }) {
             ))}
           </select>
         )}
+        <ReportButton key={current} id={current} />
       </div>
       <Panel className="notice">
         <div className="noticeTop">

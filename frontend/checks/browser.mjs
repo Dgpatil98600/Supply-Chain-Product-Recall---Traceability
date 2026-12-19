@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
@@ -36,6 +36,17 @@ async function submit(p, name) {
   await click(dialog, name)
   await dialog.waitFor({ state: 'hidden' })
 }
+async function downloadReport(page, phase, expectedTotals) {
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    click(page, 'Export CSV'),
+  ])
+  assert.ok(download.suggestedFilename().startsWith('RecallChain-DEMO-01-' + phase + '-'))
+  const content = readFileSync(await download.path(), 'utf8')
+  assert.ok(content.startsWith('\uFEFF"Row type"'))
+  assert.ok(content.split('\r\n')[1].endsWith(expectedTotals))
+  assert.doesNotMatch(content, /BILL-|customerRef|C-121|PB-103/i)
+}
 async function demo() {
   const fac = await login('FAC')
   const s = await login('S1')
@@ -43,6 +54,11 @@ async function demo() {
   await show(fac, '1,600')
   await show(fac, 'PB-103 remains available')
   await snap(fac, 'review')
+  assert.equal(await s.getByRole('button', { name: 'Export CSV' }).count(), 0)
+  await fac.route('**/report.csv', (route) => route.abort(), { times: 1 })
+  await click(fac, 'Export CSV')
+  await show(fac, 'Download failed. Check your connection and retry.')
+  await downloadReport(fac, 'preview', ',1600,1000,100,500,"","",""')
   // Keep a sale open in a live store and a pending receipt open in a store
   // that will miss the confirmation event. Both forms must update in place.
   await click(row(s, 'PB-101'), 'Record sale')
@@ -84,6 +100,10 @@ async function demo() {
   await show(fac, '600 still to hold')
   await fac.locator('.toast').waitFor({ state: 'hidden' })
   await snap(fac, 'progress')
+  await fac.setViewportSize({ width: 390, height: 844 })
+  assert(await fac.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await downloadReport(fac, 'confirmed', ',1600,1000,100,500,400,600,""')
+  await fac.setViewportSize({ width: 1440, height: 940 })
   await Promise.all([fac.reload(), s.reload()])
   await show(fac, '400 held of 1,000 on site')
   await show(s, '250 / 250 held')
@@ -100,7 +120,7 @@ async function demo() {
   await click(fac, 'Activity')
   await fac.getByText(/isolated 250/).waitFor()
   console.log(
-    'Demo passed: stale forms, offline recovery, live alert, blocked sale, 139 remaining, 400 isolated, reload, mobile and trace.',
+    'Demo passed: preview and live CSV, download retry, stale forms, offline recovery, live alert, blocked sale, 139 remaining, 400 isolated, reload, mobile and trace.',
   )
   return fac
 }
