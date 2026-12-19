@@ -2,7 +2,7 @@ import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto'
 import { promisify } from 'node:util'
 import { Account, Site, Session } from './models.js'
 import { ensure } from './domain.js'
-import { demo, origin } from './database.js'
+import { atomic, demo } from './database.js'
 import { z } from 'zod'
 
 const derive = promisify(scrypt)
@@ -11,17 +11,21 @@ export async function hashPassword(password) {
   const salt = randomBytes(16).toString('hex')
   return salt + '.' + (await derive(password, salt, 64)).toString('hex')
 }
-const cookie = { httpOnly: true, secure: origin?.startsWith('https:'), sameSite: 'strict', path: '/' }
 const lifetime = 8 * 60 * 60 * 1000
-export async function authenticate(headers) {
+function sessionId(headers) {
   const token = headers.cookie?.match(/(?:^|; *)rc=([a-f0-9]{64})(?:;|$)/)?.[1]
-  if (!token) return null
-  const session = await Session.findOne({ _id: digest(token), expires: { $gt: new Date() } }).lean()
+  return token && digest(token)
+}
+export async function authenticate(headers) {
+  const id = sessionId(headers)
+  if (!id) return null
+  const session = await Session.findOne({ _id: id, expires: { $gt: new Date() } }).lean()
   if (!session) return null
   return { session, site: await Site.findById(session.siteId).lean() }
 }
-const attempts = new Map()
-export function authRoutes(api, io) {
+export function authRoutes(api, io, origin) {
+  const cookie = { httpOnly: true, secure: origin.startsWith('https:'), sameSite: 'strict', path: '/' }
+  const attempts = new Map()
   api.get('/demo', async (req, res) => {
     res.json(demo ? await Site.find().sort({ _id: 1 }).lean() : [])
   })
@@ -44,8 +48,17 @@ export function authRoutes(api, io) {
       'Check your account and password.',
       401,
     )
+    // Count failed and outstanding attempts. Successful partner logins from the
+    // same reverse proxy must not consume the entire network's allowance.
+    rate.count--
+    const previous = sessionId(req.headers)
     const token = randomBytes(32).toString('hex')
-    await Session.create({ _id: digest(token), siteId: user.siteId, expires: Date.now() + lifetime })
+    const record = { _id: digest(token), siteId: user.siteId, expires: Date.now() + lifetime }
+    await atomic(async (session) => {
+      if (previous) await Session.deleteOne({ _id: previous }, { session })
+      await Session.create([record], { session })
+    })
+    if (previous) io.in('session:' + previous).disconnectSockets(true)
     res.cookie('rc', token, { ...cookie, maxAge: lifetime }).json({ ok: true })
   })
   api.use(async (req, res, next) => {
@@ -57,7 +70,7 @@ export function authRoutes(api, io) {
   api.post('/logout', async (req, res) => {
     const id = req.auth.session._id
     await Session.deleteOne({ _id: id })
-    io.in('session:' + id).disconnectSockets()
+    io.in('session:' + id).disconnectSockets(true)
     res.clearCookie('rc', cookie).json({ ok: true })
   })
 }

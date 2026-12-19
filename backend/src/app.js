@@ -3,12 +3,13 @@ import { createServer } from 'node:http'
 import { Server } from 'socket.io'
 import { z } from 'zod'
 import { atomic } from './database.js'
-import { ensure, Problem, roles, unique } from './domain.js'
+import { ensure, FACTORY, Problem, roles, unique } from './domain.js'
 import { authenticate, authRoutes } from './auth.js'
 import { code, rules } from './validation.js'
 import { execute } from './operations.js'
 import { review } from './review.js'
 import { dashboard, trace } from './queries.js'
+import { Session } from './models.js'
 
 export function createApp(origin) {
   const app = express()
@@ -26,11 +27,17 @@ export function createApp(origin) {
       next(new Error('Connection failed'))
     }
   })
-  io.on('connection', (socket) => {
+  io.on('connection', async (socket) => {
     const { session, site } = socket.data
-    socket.join(['site:' + site._id, 'session:' + session._id])
-    const expiry = setTimeout(() => socket.disconnect(), Math.max(0, session.expires - Date.now()))
+    // A logout can land between the handshake and joining the revocation room.
+    // Join it first and recheck the session before enabling site events.
+    socket.join('session:' + session._id)
+    const valid = await Session.exists({ _id: session._id, expires: { $gt: new Date() } }).catch(() => null)
+    if (!valid || !socket.connected) return socket.disconnect(true)
+    socket.join('site:' + site._id)
+    const expiry = setTimeout(() => socket.disconnect(true), Math.max(0, session.expires - Date.now()))
     socket.once('disconnect', () => clearTimeout(expiry))
+    socket.emit('ready')
   })
 
   app.disable('x-powered-by')
@@ -44,10 +51,13 @@ export function createApp(origin) {
     },
     express.json({ limit: '24kb' }),
   )
-  authRoutes(api, io)
+  authRoutes(api, io, origin)
   api.get('/state', async (req, res) => res.json(await atomic((s) => dashboard(req.auth.site, s))))
+  api.use('/reviews', (req, res, next) => {
+    ensure(req.auth.site._id === FACTORY && req.auth.site.role === roles.factory, 'Factory review only.', 403)
+    next()
+  })
   api.get('/reviews/:id', async (req, res) => {
-    ensure(req.auth.site.role === roles.factory, 'Factory review only.', 403)
     res.json(await atomic((s) => review(code.parse(req.params.id), s)))
   })
   api.get('/trace/:id', async (req, res) =>
@@ -57,12 +67,18 @@ export function createApp(origin) {
     const { type } = req.params
     ensure(Object.hasOwn(rules, type), 'No matching operation', 404)
     const rule = rules[type]
-    ensure(rule.roles.includes(req.auth.site.role), 'This action is unavailable for your role.', 403)
+    const { site } = req.auth
+    ensure(
+      rule.roles.includes(site.role) && (site.role !== roles.factory || site._id === FACTORY),
+      'This action is unavailable for your role.',
+      403,
+    )
     const key = z.uuid().parse(req.get('Idempotency-Key'))
-    const { targets, id, replay } = await execute(type, rule.body.parse(req.body), req.auth.site, key)
+    const body = rule.body.parse(req.body)
+    const { targets, id, replay } = await execute(type, body, site, key)
     for (const target of unique(targets)) {
       // Never broadcast a local receipt number to the factory.
-      const eventId = type === 'sale' && target !== req.auth.site._id ? req.body.batchId : id
+      const eventId = type === 'sale' && target !== site._id ? body.batchId : id
       io.to('site:' + target).emit('changed', { id: eventId })
     }
     res.status(replay ? 200 : 201).json({ id })

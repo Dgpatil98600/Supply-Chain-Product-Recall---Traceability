@@ -8,6 +8,7 @@ import { io } from 'socket.io-client'
 import mongoose from 'mongoose'
 import { createApp } from '../src/app.js'
 import { connect } from '../src/database.js'
+import { Session } from '../src/models.js'
 import { seed } from '../scripts/import.js'
 import { startReplica } from '../scripts/replica.js'
 
@@ -44,22 +45,31 @@ async function request(path, status, cookie = '', body, key = randomUUID()) {
   })
   const data = await res.json()
   if (status) assert.equal(res.status, status, path + ' ' + (data.error || ''))
-  return { data, status: res.status, cookie: res.headers.get('set-cookie')?.split(';')[0] }
+  const header = res.headers.get('set-cookie')
+  return { data, status: res.status, cookie: header?.split(';')[0], flags: header?.split(';').slice(1) }
 }
+function openSocket(cookie, source = origin) {
+  const socket = io(url, {
+    transports: ['websocket'],
+    extraHeaders: { cookie, origin: source },
+    forceNew: true,
+    reconnection: false,
+  })
+  sockets.push(socket)
+  return socket
+}
+const event = (socket, name) => once(socket, name, { signal: AbortSignal.timeout(5000) })
+
 async function login(account) {
   const { cookie } = await request('login', 200, '', { account, password: 'drill-' + account })
   return {
+    cookie,
     get: (path = 'state', status = 200) => request(path, status, cookie).then((r) => r.data),
     post: (action, body, status = 201, key) =>
       request('actions/' + action, status, cookie, body, key).then((r) => (status ? r.data : r.status)),
     async live() {
-      const socket = io(url, {
-        transports: ['websocket'],
-        extraHeaders: { cookie, origin },
-        forceNew: true,
-      })
-      sockets.push(socket)
-      await once(socket, 'connect', { signal: AbortSignal.timeout(5000) })
+      const socket = openSocket(cookie)
+      await event(socket, 'ready')
       return socket
     },
   }
@@ -119,7 +129,7 @@ test(
     assert.deepEqual(await alert, [notice])
     await fac.post('confirm', notice, 409)
     offline.connect()
-    await once(offline, 'connect', { signal: AbortSignal.timeout(5000) })
+    await event(offline, 'ready')
     assert.equal((await s2.get()).recalls.length, 1)
     assert.equal(lookup((await s2.get()).shipments, 'SH-015').intercept, notice.id)
     await s2.post('receive', { id: 'SH-015' }, 409)
@@ -282,4 +292,65 @@ test('a receipt racing confirmation is either blocked in transit or included on 
   assert.equal(state.actions.length, 1)
   assert.equal(lookup(state.batches, 'PB-101').held, 75)
   assert.equal(lookup(state.batches, 'PB-101').units, 100)
+})
+
+test('switching sites and logging out revoke only that browser session and its live subscription', async () => {
+  await fresh('sessions')
+  const store = await login('S1')
+  const otherBrowser = await login('S1')
+  const old = await store.live()
+  const separate = await otherBrowser.live()
+  await request('login', 401, store.cookie, { account: 'S2', password: 'incorrect' })
+  assert.equal((await store.get()).site._id, 'S1')
+  const replaced = event(old, 'disconnect')
+  const next = await request('login', 200, store.cookie, { account: 'S2', password: 'drill-S2' })
+  await replaced
+  assert.ok(next.flags.some((v) => v.trim() === 'HttpOnly'))
+  assert.ok(next.flags.some((v) => v.trim() === 'SameSite=Strict'))
+  await store.get('state', 401)
+  await event(openSocket(store.cookie), 'connect_error')
+  assert.equal((await request('state', 200, next.cookie)).data.site._id, 'S2')
+  const active = openSocket(next.cookie)
+  await event(active, 'ready')
+  const closed = event(active, 'disconnect')
+  await request('logout', 200, next.cookie, {})
+  await closed
+  await request('state', 401, next.cookie)
+  assert.ok(separate.connected)
+  assert.equal((await otherBrowser.get()).site._id, 'S1')
+  separate.close()
+})
+
+test('expired sessions, invalid origins and untrusted actor fields are refused', async () => {
+  await fresh('expiry')
+  const store = await login('S1')
+  await event(openSocket('', origin), 'connect_error')
+  await event(openSocket(store.cookie, 'http://127.0.0.1:6999'), 'connect_error')
+  await store.post('sale', { batchId: 'PB-103', units: 1, role: 'manufacturer' }, 400)
+  await store.post('sale', { batchId: 'PB-103', units: 1 }, 400, 'invalid-key')
+  await store.post('dispatch', { batchId: 'PB-103', toId: 'S2', units: 1 }, 403)
+  assert.equal(lookup((await store.get()).batches, 'PB-103').units, 140)
+  // Force expiry in the isolated DB before MongoDB's TTL sweep removes the record.
+  await Session.updateOne({ siteId: 'S1' }, { expires: new Date(0) })
+  await store.get('state', 401)
+  await store.post('sale', { batchId: 'PB-103', units: 1 }, 401)
+  await event(openSocket(store.cookie), 'connect_error')
+})
+
+test('trace and stock history expose only authorized legs, lots and local receipts', async () => {
+  await fresh('privacy')
+  const [mill, fac, warehouse, store] = await Promise.all(['SUP-1', 'FAC', 'W1', 'S1'].map(login))
+  const supplierTrace = await mill.get('trace/PB-101')
+  assert.deepEqual(supplierTrace.lots.map((l) => l._id), ['SUN-01'])
+  assert.equal(JSON.stringify(supplierTrace).includes('OAT-01'), false)
+  assert.deepEqual(supplierTrace.shipments, [])
+  assert.deepEqual(supplierTrace.sales, [])
+  for (const partner of [mill, fac, warehouse, store]) await partner.get('trace/BILL-0001', 404)
+  const factoryTrace = await fac.get('trace/PB-101')
+  assert.equal(factoryTrace.sales.reduce((n, sale) => n + sale.units, 0), 370)
+  assert.equal(JSON.stringify(factoryTrace).includes('customerRef'), false)
+  assert.deepEqual((await warehouse.get('trace/PB-101')).sales, [])
+  const local = await store.get('trace/PB-101')
+  assert.deepEqual(local.sales, [{ batchId: 'PB-101', site: 'S1', units: 150 }])
+  assert.deepEqual(local.shipments.map((s) => s._id), ['SH-007'])
 })
