@@ -8,7 +8,7 @@ const base = 'http://127.0.0.1:5181'
 process.env.API_TARGET = 'http://127.0.0.1:' + (mode === 'accounts' ? 4112 : 4113)
 process.env.WEB_PORT = '5181'
 const errors = []
-const folder = 'checks/screenshots'
+const folder = process.argv.includes('--screenshots') ? 'checks/screenshots' : '.local/checks'
 mkdirSync(folder, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const server = await preview()
@@ -39,11 +39,30 @@ async function submit(p, name) {
 async function demo() {
   const fac = await login('FAC')
   const s = await login('S1')
+  const s2 = await login('S2')
   await show(fac, '1,600')
   await show(fac, 'PB-103 remains available')
   await snap(fac, 'review')
+  // Keep a sale open in a live store and a pending receipt open in a store
+  // that will miss the confirmation event. Both forms must update in place.
+  await click(row(s, 'PB-101'), 'Record sale')
+  await click(s2, 'Transfers')
+  await click(row(s2, 'SH-015'), 'Receive')
+  await s2.context().setOffline(true)
+  await show(s2, 'Offline. Reconnect to verify stock before saving.')
+  const receipt = s2.getByRole('dialog').getByRole('button', { name: 'Receive shipment' })
+  assert(await receipt.isDisabled())
   await click(fac, 'Confirm recall')
   await submit(fac, 'Confirm recall')
+  await show(s, 'Batch blocked by recall DEMO-01.')
+  assert(await s.getByRole('dialog').getByRole('button', { name: 'Record sale' }).isDisabled())
+  await click(s, 'Cancel')
+  await s2.context().setOffline(false)
+  await show(s2, 'Intercept this shipment. Receipt blocked by recall DEMO-01.')
+  assert(await receipt.isDisabled())
+  await click(s2, 'Cancel')
+  await show(s2, 'Live')
+  await show(s2, 'Intercept')
   await show(s, 'Active recall · DEMO-01')
   assert(await row(s, 'PB-101').getByRole('button', { name: 'Blocked' }).isDisabled())
   const denied = await s.request.post(base + '/api/actions/sale', {
@@ -72,7 +91,6 @@ async function demo() {
   await s.setViewportSize({ width: 390, height: 844 })
   assert(await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   await snap(s, 'mobile')
-  const s2 = await login('S2')
   await click(s2, 'Trace explorer')
   await fill(s2, 'Trace code', 'BILL-0001')
   await click(s2, 'Trace')
@@ -82,7 +100,7 @@ async function demo() {
   await click(fac, 'Activity')
   await fac.getByText(/isolated 250/).waitFor()
   console.log(
-    'Demo passed: live alert, blocked sale, 139 remaining, 400 isolated, reload, mobile and trace.',
+    'Demo passed: stale forms, offline recovery, live alert, blocked sale, 139 remaining, 400 isolated, reload, mobile and trace.',
   )
   return fac
 }

@@ -20,7 +20,7 @@ export async function api(path, body, key) {
   return data
 }
 
-export function useResource(path, revision = 0) {
+export function useResource(path, revision = 0, keepLast = false) {
   const [state, set] = useState({})
   const [attempt, retry] = useState(0)
   useEffect(() => {
@@ -28,17 +28,22 @@ export function useResource(path, revision = 0) {
     let current = true
     api(path)
       .then((data) => {
-        if (current) set({ path, data })
+        if (current) set({ path, data, revision })
       })
       .catch((error) => {
-        if (current) set({ path, error })
+        if (!current) return
+        const transient = !error.status || error.status >= 500
+        set((last) =>
+          keepLast && transient && last.path === path ? { ...last, error } : { path, error },
+        )
       })
     return () => {
       current = false
     }
-  }, [path, revision, attempt])
+  }, [path, revision, attempt, keepLast])
   return {
     ...(path && state.path === path && state),
+    syncing: state.revision !== revision,
     retry: () => {
       set({})
       retry((x) => x + 1)

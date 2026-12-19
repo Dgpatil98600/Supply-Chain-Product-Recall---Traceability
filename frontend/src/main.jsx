@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client'
 import { useEffect, useState, useCallback } from 'react'
-import { io } from 'socket.io-client'
+import { useLiveUpdates } from './useLiveUpdates'
 import {
   Activity,
   Boxes,
@@ -68,13 +68,19 @@ function History({ state }) {
     </Panel>
   )
 }
-function Workspace({ state, refresh, revision }) {
+function Workspace({ state, refresh, revision, failed, syncing }) {
   const { site, notices } = state
   const factory = site.role === 'manufacturer'
   const supplier = site.role === 'supplier'
   const [page, setPage] = useState(factory && notices.length ? 'review' : 'inventory')
   const [menu, toggle] = useState(false)
-  const [online, status] = useState(false)
+  const connection = useLiveUpdates(refresh, failed)
+  const disconnected = connection !== 'Live'
+  let status = connection
+  if (connection !== 'Offline') {
+    if (failed) status = 'Stale'
+    else if (syncing) status = 'Syncing'
+  }
   const [form, open] = useState(null)
   const [search, setSearch] = useState('')
   const [message, notify] = useState('')
@@ -85,30 +91,6 @@ function Workspace({ state, refresh, revision }) {
     if (p === 'transfers') return !supplier
     return true
   })
-  useEffect(() => {
-    const socket = io({ transports: ['websocket'] })
-    socket.on('connect', () => {
-      status(true)
-      refresh()
-    })
-    socket.on('changed', refresh)
-    socket.on('disconnect', (reason) => {
-      status(false)
-      if (reason === 'io server disconnect') refresh()
-    })
-    socket.on('connect_error', () => status(false))
-    const recover = () => {
-      refresh()
-      if (!socket.connected) socket.connect()
-    }
-    window.addEventListener('online', recover)
-    window.addEventListener('focus', recover)
-    return () => {
-      window.removeEventListener('online', recover)
-      window.removeEventListener('focus', recover)
-      socket.disconnect()
-    }
-  }, [refresh])
   useEffect(() => {
     const timer = setTimeout(() => notify(''), 4500)
     return () => clearTimeout(timer)
@@ -185,15 +167,17 @@ function Workspace({ state, refresh, revision }) {
             <FlaskConical />
             Fictional demo
           </span>
-          <span className={online ? 'status live' : 'status'}>
+          <span className={status === 'Live' ? 'status live' : 'status'} role="status">
             <i />
-            {online ? 'Live' : 'Offline'}
+            {status}
           </span>
         </header>
         <main className="content">
-          {!online && (
-            <div className="warning">
-              Live updates disconnected. Reconnecting…{' '}
+          {(disconnected || failed) && (
+            <div className="warning" role="alert">
+              {failed
+                ? 'Refresh failed. Showing the last known inventory. Retrying automatically.'
+                : 'Live updates paused. Inventory may be out of date.'}
               <button className="link" onClick={refresh}>
                 Refresh
               </button>
@@ -233,6 +217,8 @@ function Workspace({ state, refresh, revision }) {
         <ActionForm
           form={form}
           state={state}
+          status={status}
+          refresh={refresh}
           cancel={() => open(null)}
           done={(msg) => {
             open(null)
@@ -247,7 +233,7 @@ function Workspace({ state, refresh, revision }) {
 function App() {
   const [revision, refresh] = useState(0)
   const increment = useCallback(() => refresh((n) => n + 1), [])
-  const resource = useResource('state', revision)
+  const resource = useResource('state', revision, true)
   if (resource.error?.status === 401) return <Login refresh={increment} />
   if (!resource.data)
     return (
@@ -260,6 +246,8 @@ function App() {
     <Workspace
       key={resource.data.site._id}
       state={resource.data}
+      failed={!!resource.error}
+      syncing={resource.syncing}
       refresh={increment}
       revision={revision}
     />

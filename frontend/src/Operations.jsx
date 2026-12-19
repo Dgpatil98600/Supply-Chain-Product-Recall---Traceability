@@ -306,7 +306,32 @@ function Recipe({ lots }) {
     </>
   )
 }
-export function ActionForm({ state, form, cancel, done }) {
+function disabledReason(state, form, batch, status) {
+  const { type, id } = form
+  if (status === 'Offline') return 'Offline. Reconnect to verify stock before saving.'
+  if (status === 'Stale') return 'Waiting for a successful inventory refresh before saving.'
+  if (type === 'receive') {
+    const transfer = find(state.shipments, id)
+    if (transfer.intercept) return 'Intercept this shipment. Receipt blocked by recall ' + transfer.intercept + '.'
+    if (transfer.receivedAt) return 'This shipment has already been received.'
+  }
+  if (type === 'receiveLot') {
+    const lot = find(state.lots, id)
+    if (lot.recallId || lot.receivedAt) return 'This lot is recalled or already received.'
+  }
+  if (type === 'confirm' && find(state.notices, id)?.confirmedAt) return 'Recall already confirmed.'
+  if (type === 'acknowledge' && state.actions.some((a) =>
+    a.type === 'acknowledge' && a.recallId === id && a.actor === state.site._id
+  )) return 'Your site has already acknowledged this recall.'
+  if (type === 'hold' && batch.held >= batch.units) return 'All bars are already isolated.'
+  if (type === 'sale' || type === 'dispatch') {
+    if (batch.recallId) return 'Batch blocked by recall ' + batch.recallId + '.'
+    if (!batch.available) return 'No eligible bars remain for this action.'
+  }
+  return ''
+}
+
+export function ActionForm({ state, form, status, refresh, cancel, done }) {
   const { type, id, batchId, lotId } = form
   const batch = find(state.batches, batchId)
   const [busy, wait] = useState(false)
@@ -314,8 +339,11 @@ export function ActionForm({ state, form, cancel, done }) {
   const attempt = useRef({})
   const partner = state.site.role === 'manufacturer' ? 'warehouse' : 'retailer'
   const limit = type === 'hold' ? batch.units - batch.held : batch?.available
+  const reason = disabledReason(state, form, batch, status)
+  const disabled = busy || !!reason || status === 'Syncing' || status === 'Connecting'
   async function submit(e) {
     e.preventDefault()
+    if (disabled) return
     const body = Object.fromEntries(new FormData(e.target))
     if (id) body.id = id
     if (batchId) body.batchId = batchId
@@ -349,6 +377,7 @@ export function ActionForm({ state, form, cancel, done }) {
     } catch (err) {
       fail(err.message)
       wait(false)
+      if ([401, 409].includes(err.status)) refresh()
     }
   }
   return (
@@ -420,20 +449,16 @@ export function ActionForm({ state, form, cancel, done }) {
             placeholder="Code only, no personal details"
           />
         )}
-        {error && (
+        {(reason || error) && (
           <div role="alert" className="error">
-            {error}
+            {reason || error}
           </div>
         )}
-        {batch && !limit && <div className="error">No eligible bars remain for this action.</div>}
         <div className="buttons">
           <button className="secondary" type="button" onClick={cancel} disabled={busy}>
             Cancel
           </button>
-          <button
-            className={type === 'confirm' ? 'danger' : 'primary'}
-            disabled={busy || !!(batch && !limit)}
-          >
+          <button className={type === 'confirm' ? 'danger' : 'primary'} disabled={disabled}>
             {busy ? 'Saving…' : titles[type]}
           </button>
         </div>
