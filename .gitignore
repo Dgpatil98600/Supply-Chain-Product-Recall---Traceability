@@ -4,3 +4,7 @@ Thumbs.db
 *.swp
 .idea/
 .vscode/
+
+# Local assessment reference material. Runtime fixtures live in backend/fixtures.
+/RecallChain-Agent-Prompt.md
+/RecallChain-Starter/
