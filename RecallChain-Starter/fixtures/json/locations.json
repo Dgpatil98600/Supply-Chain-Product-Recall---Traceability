@@ -1,0 +1,56 @@
+[
+  {
+    "_id": "SUP-1",
+    "role": "supplier",
+    "name": "Demo Seed Mill",
+    "city": "Satara"
+  },
+  {
+    "_id": "SUP-2",
+    "role": "supplier",
+    "name": "Demo Oat Mill",
+    "city": "Nashik"
+  },
+  {
+    "_id": "FAC",
+    "role": "factory",
+    "name": "Demo Bar Works",
+    "city": "Pune"
+  },
+  {
+    "_id": "W1",
+    "role": "warehouse",
+    "name": "West Hub",
+    "city": "Pune"
+  },
+  {
+    "_id": "W2",
+    "role": "warehouse",
+    "name": "Harbour Hub",
+    "city": "Mumbai"
+  },
+  {
+    "_id": "S1",
+    "role": "retailer",
+    "name": "Kothrud Store",
+    "city": "Pune"
+  },
+  {
+    "_id": "S2",
+    "role": "retailer",
+    "name": "Chinchwad Store",
+    "city": "Pimpri-Chinchwad"
+  },
+  {
+    "_id": "S3",
+    "role": "retailer",
+    "name": "Dadar Store",
+    "city": "Mumbai"
+  },
+  {
+    "_id": "S4",
+    "role": "retailer",
+    "name": "Thane Store",
+    "city": "Thane"
+  }
+]

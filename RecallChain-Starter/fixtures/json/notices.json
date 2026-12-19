@@ -1,0 +1,11 @@
+[
+  {
+    "_id": "DEMO-01",
+    "lotId": "SUN-01",
+    "reportedBy": "SUP-1",
+    "reportedAt": "2026-10-10T14:00:00+05:30",
+    "reason": "Supplier flags a possible quality issue in one sunflower seed lot",
+    "status": "PENDING_REVIEW",
+    "synthetic": true
+  }
+]

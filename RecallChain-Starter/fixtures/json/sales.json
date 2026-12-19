@@ -1,0 +1,2506 @@
+[
+  {
+    "_id": "BILL-0001",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-121",
+    "soldAt": "2026-10-07T09:03:00+05:30"
+  },
+  {
+    "_id": "BILL-0002",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": "C-234",
+    "soldAt": "2026-10-07T09:07:00+05:30"
+  },
+  {
+    "_id": "BILL-0003",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-188",
+    "soldAt": "2026-10-07T09:10:00+05:30"
+  },
+  {
+    "_id": "BILL-0004",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-210",
+    "soldAt": "2026-10-07T09:13:00+05:30"
+  },
+  {
+    "_id": "BILL-0005",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-115",
+    "soldAt": "2026-10-07T09:25:00+05:30"
+  },
+  {
+    "_id": "BILL-0006",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T09:25:00+05:30"
+  },
+  {
+    "_id": "BILL-0007",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-181",
+    "soldAt": "2026-10-07T09:28:00+05:30"
+  },
+  {
+    "_id": "BILL-0008",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-111",
+    "soldAt": "2026-10-07T09:33:00+05:30"
+  },
+  {
+    "_id": "BILL-0009",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-07T09:48:00+05:30"
+  },
+  {
+    "_id": "BILL-0010",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-177",
+    "soldAt": "2026-10-07T09:48:00+05:30"
+  },
+  {
+    "_id": "BILL-0011",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-183",
+    "soldAt": "2026-10-07T09:49:00+05:30"
+  },
+  {
+    "_id": "BILL-0012",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-191",
+    "soldAt": "2026-10-07T09:50:00+05:30"
+  },
+  {
+    "_id": "BILL-0013",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-238",
+    "soldAt": "2026-10-07T09:54:00+05:30"
+  },
+  {
+    "_id": "BILL-0014",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-07T09:55:00+05:30"
+  },
+  {
+    "_id": "BILL-0015",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-07T10:03:00+05:30"
+  },
+  {
+    "_id": "BILL-0016",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-126",
+    "soldAt": "2026-10-07T10:05:00+05:30"
+  },
+  {
+    "_id": "BILL-0017",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-07T10:08:00+05:30"
+  },
+  {
+    "_id": "BILL-0018",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-07T10:10:00+05:30"
+  },
+  {
+    "_id": "BILL-0019",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-07T10:28:00+05:30"
+  },
+  {
+    "_id": "BILL-0020",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-07T10:33:00+05:30"
+  },
+  {
+    "_id": "BILL-0021",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-229",
+    "soldAt": "2026-10-07T10:42:00+05:30"
+  },
+  {
+    "_id": "BILL-0022",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-128",
+    "soldAt": "2026-10-07T10:59:00+05:30"
+  },
+  {
+    "_id": "BILL-0023",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-118",
+    "soldAt": "2026-10-07T11:22:00+05:30"
+  },
+  {
+    "_id": "BILL-0024",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-191",
+    "soldAt": "2026-10-07T11:31:00+05:30"
+  },
+  {
+    "_id": "BILL-0025",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-174",
+    "soldAt": "2026-10-07T11:33:00+05:30"
+  },
+  {
+    "_id": "BILL-0026",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-216",
+    "soldAt": "2026-10-07T11:36:00+05:30"
+  },
+  {
+    "_id": "BILL-0027",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-249",
+    "soldAt": "2026-10-07T11:38:00+05:30"
+  },
+  {
+    "_id": "BILL-0028",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-192",
+    "soldAt": "2026-10-07T11:49:00+05:30"
+  },
+  {
+    "_id": "BILL-0029",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-110",
+    "soldAt": "2026-10-07T11:52:00+05:30"
+  },
+  {
+    "_id": "BILL-0030",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-135",
+    "soldAt": "2026-10-07T11:52:00+05:30"
+  },
+  {
+    "_id": "BILL-0031",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T11:56:00+05:30"
+  },
+  {
+    "_id": "BILL-0032",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-168",
+    "soldAt": "2026-10-07T12:00:00+05:30"
+  },
+  {
+    "_id": "BILL-0033",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-228",
+    "soldAt": "2026-10-07T12:00:00+05:30"
+  },
+  {
+    "_id": "BILL-0034",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-07T12:07:00+05:30"
+  },
+  {
+    "_id": "BILL-0035",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-201",
+    "soldAt": "2026-10-07T12:11:00+05:30"
+  },
+  {
+    "_id": "BILL-0036",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-156",
+    "soldAt": "2026-10-07T12:16:00+05:30"
+  },
+  {
+    "_id": "BILL-0037",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-140",
+    "soldAt": "2026-10-07T12:17:00+05:30"
+  },
+  {
+    "_id": "BILL-0038",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-180",
+    "soldAt": "2026-10-07T12:27:00+05:30"
+  },
+  {
+    "_id": "BILL-0039",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-153",
+    "soldAt": "2026-10-07T12:28:00+05:30"
+  },
+  {
+    "_id": "BILL-0040",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-102",
+    "soldAt": "2026-10-07T12:30:00+05:30"
+  },
+  {
+    "_id": "BILL-0041",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-210",
+    "soldAt": "2026-10-07T12:36:00+05:30"
+  },
+  {
+    "_id": "BILL-0042",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-231",
+    "soldAt": "2026-10-07T12:41:00+05:30"
+  },
+  {
+    "_id": "BILL-0043",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-250",
+    "soldAt": "2026-10-07T12:47:00+05:30"
+  },
+  {
+    "_id": "BILL-0044",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-07T13:30:00+05:30"
+  },
+  {
+    "_id": "BILL-0045",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-131",
+    "soldAt": "2026-10-07T13:33:00+05:30"
+  },
+  {
+    "_id": "BILL-0046",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-140",
+    "soldAt": "2026-10-07T13:50:00+05:30"
+  },
+  {
+    "_id": "BILL-0047",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-181",
+    "soldAt": "2026-10-07T14:08:00+05:30"
+  },
+  {
+    "_id": "BILL-0048",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-218",
+    "soldAt": "2026-10-07T14:10:00+05:30"
+  },
+  {
+    "_id": "BILL-0049",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-164",
+    "soldAt": "2026-10-07T14:16:00+05:30"
+  },
+  {
+    "_id": "BILL-0050",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-164",
+    "soldAt": "2026-10-07T14:17:00+05:30"
+  },
+  {
+    "_id": "BILL-0051",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-190",
+    "soldAt": "2026-10-07T14:22:00+05:30"
+  },
+  {
+    "_id": "BILL-0052",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-07T14:25:00+05:30"
+  },
+  {
+    "_id": "BILL-0053",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-07T14:28:00+05:30"
+  },
+  {
+    "_id": "BILL-0054",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-122",
+    "soldAt": "2026-10-07T14:37:00+05:30"
+  },
+  {
+    "_id": "BILL-0055",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-116",
+    "soldAt": "2026-10-07T14:37:00+05:30"
+  },
+  {
+    "_id": "BILL-0056",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-169",
+    "soldAt": "2026-10-07T14:49:00+05:30"
+  },
+  {
+    "_id": "BILL-0057",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-216",
+    "soldAt": "2026-10-07T14:51:00+05:30"
+  },
+  {
+    "_id": "BILL-0058",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-208",
+    "soldAt": "2026-10-07T14:53:00+05:30"
+  },
+  {
+    "_id": "BILL-0059",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T14:53:00+05:30"
+  },
+  {
+    "_id": "BILL-0060",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T14:56:00+05:30"
+  },
+  {
+    "_id": "BILL-0061",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-07T14:59:00+05:30"
+  },
+  {
+    "_id": "BILL-0062",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T15:01:00+05:30"
+  },
+  {
+    "_id": "BILL-0063",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-197",
+    "soldAt": "2026-10-07T15:06:00+05:30"
+  },
+  {
+    "_id": "BILL-0064",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-213",
+    "soldAt": "2026-10-07T15:15:00+05:30"
+  },
+  {
+    "_id": "BILL-0065",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T15:17:00+05:30"
+  },
+  {
+    "_id": "BILL-0066",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-182",
+    "soldAt": "2026-10-07T15:31:00+05:30"
+  },
+  {
+    "_id": "BILL-0067",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-241",
+    "soldAt": "2026-10-07T15:33:00+05:30"
+  },
+  {
+    "_id": "BILL-0068",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-07T15:38:00+05:30"
+  },
+  {
+    "_id": "BILL-0069",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-144",
+    "soldAt": "2026-10-07T15:48:00+05:30"
+  },
+  {
+    "_id": "BILL-0070",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-139",
+    "soldAt": "2026-10-07T16:01:00+05:30"
+  },
+  {
+    "_id": "BILL-0071",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-165",
+    "soldAt": "2026-10-07T16:05:00+05:30"
+  },
+  {
+    "_id": "BILL-0072",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T16:18:00+05:30"
+  },
+  {
+    "_id": "BILL-0073",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-228",
+    "soldAt": "2026-10-07T16:19:00+05:30"
+  },
+  {
+    "_id": "BILL-0074",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-243",
+    "soldAt": "2026-10-07T16:22:00+05:30"
+  },
+  {
+    "_id": "BILL-0075",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-165",
+    "soldAt": "2026-10-07T16:28:00+05:30"
+  },
+  {
+    "_id": "BILL-0076",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-188",
+    "soldAt": "2026-10-07T16:35:00+05:30"
+  },
+  {
+    "_id": "BILL-0077",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-242",
+    "soldAt": "2026-10-07T16:42:00+05:30"
+  },
+  {
+    "_id": "BILL-0078",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": "C-171",
+    "soldAt": "2026-10-07T16:43:00+05:30"
+  },
+  {
+    "_id": "BILL-0079",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-219",
+    "soldAt": "2026-10-07T17:03:00+05:30"
+  },
+  {
+    "_id": "BILL-0080",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-209",
+    "soldAt": "2026-10-07T17:05:00+05:30"
+  },
+  {
+    "_id": "BILL-0081",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T17:09:00+05:30"
+  },
+  {
+    "_id": "BILL-0082",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-128",
+    "soldAt": "2026-10-07T17:14:00+05:30"
+  },
+  {
+    "_id": "BILL-0083",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T17:16:00+05:30"
+  },
+  {
+    "_id": "BILL-0084",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T17:24:00+05:30"
+  },
+  {
+    "_id": "BILL-0085",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T17:32:00+05:30"
+  },
+  {
+    "_id": "BILL-0086",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-07T17:45:00+05:30"
+  },
+  {
+    "_id": "BILL-0087",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-213",
+    "soldAt": "2026-10-07T17:49:00+05:30"
+  },
+  {
+    "_id": "BILL-0088",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": "C-226",
+    "soldAt": "2026-10-07T17:56:00+05:30"
+  },
+  {
+    "_id": "BILL-0089",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-07T18:02:00+05:30"
+  },
+  {
+    "_id": "BILL-0090",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": "C-207",
+    "soldAt": "2026-10-07T18:05:00+05:30"
+  },
+  {
+    "_id": "BILL-0091",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-193",
+    "soldAt": "2026-10-07T18:14:00+05:30"
+  },
+  {
+    "_id": "BILL-0092",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-07T18:16:00+05:30"
+  },
+  {
+    "_id": "BILL-0093",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-198",
+    "soldAt": "2026-10-07T18:23:00+05:30"
+  },
+  {
+    "_id": "BILL-0094",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-180",
+    "soldAt": "2026-10-07T18:24:00+05:30"
+  },
+  {
+    "_id": "BILL-0095",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-07T18:29:00+05:30"
+  },
+  {
+    "_id": "BILL-0096",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-210",
+    "soldAt": "2026-10-07T18:31:00+05:30"
+  },
+  {
+    "_id": "BILL-0097",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-189",
+    "soldAt": "2026-10-07T18:45:00+05:30"
+  },
+  {
+    "_id": "BILL-0098",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-145",
+    "soldAt": "2026-10-07T18:53:00+05:30"
+  },
+  {
+    "_id": "BILL-0099",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-217",
+    "soldAt": "2026-10-07T18:58:00+05:30"
+  },
+  {
+    "_id": "BILL-0100",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-221",
+    "soldAt": "2026-10-07T19:00:00+05:30"
+  },
+  {
+    "_id": "BILL-0101",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-07T19:02:00+05:30"
+  },
+  {
+    "_id": "BILL-0102",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-230",
+    "soldAt": "2026-10-07T19:35:00+05:30"
+  },
+  {
+    "_id": "BILL-0103",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-07T19:42:00+05:30"
+  },
+  {
+    "_id": "BILL-0104",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-219",
+    "soldAt": "2026-10-07T19:47:00+05:30"
+  },
+  {
+    "_id": "BILL-0105",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-07T19:51:00+05:30"
+  },
+  {
+    "_id": "BILL-0106",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T09:00:00+05:30"
+  },
+  {
+    "_id": "BILL-0107",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-08T09:03:00+05:30"
+  },
+  {
+    "_id": "BILL-0108",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-108",
+    "soldAt": "2026-10-08T09:06:00+05:30"
+  },
+  {
+    "_id": "BILL-0109",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-218",
+    "soldAt": "2026-10-08T09:06:00+05:30"
+  },
+  {
+    "_id": "BILL-0110",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-165",
+    "soldAt": "2026-10-08T09:13:00+05:30"
+  },
+  {
+    "_id": "BILL-0111",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-08T09:13:00+05:30"
+  },
+  {
+    "_id": "BILL-0112",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-215",
+    "soldAt": "2026-10-08T09:16:00+05:30"
+  },
+  {
+    "_id": "BILL-0113",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-131",
+    "soldAt": "2026-10-08T09:19:00+05:30"
+  },
+  {
+    "_id": "BILL-0114",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-154",
+    "soldAt": "2026-10-08T09:23:00+05:30"
+  },
+  {
+    "_id": "BILL-0115",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-221",
+    "soldAt": "2026-10-08T09:27:00+05:30"
+  },
+  {
+    "_id": "BILL-0116",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-223",
+    "soldAt": "2026-10-08T09:47:00+05:30"
+  },
+  {
+    "_id": "BILL-0117",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-112",
+    "soldAt": "2026-10-08T09:58:00+05:30"
+  },
+  {
+    "_id": "BILL-0118",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-124",
+    "soldAt": "2026-10-08T10:07:00+05:30"
+  },
+  {
+    "_id": "BILL-0119",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-08T10:21:00+05:30"
+  },
+  {
+    "_id": "BILL-0120",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-08T10:22:00+05:30"
+  },
+  {
+    "_id": "BILL-0121",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-221",
+    "soldAt": "2026-10-08T10:27:00+05:30"
+  },
+  {
+    "_id": "BILL-0122",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 4,
+    "customerRef": "C-200",
+    "soldAt": "2026-10-08T10:30:00+05:30"
+  },
+  {
+    "_id": "BILL-0123",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-218",
+    "soldAt": "2026-10-08T10:42:00+05:30"
+  },
+  {
+    "_id": "BILL-0124",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-196",
+    "soldAt": "2026-10-08T10:46:00+05:30"
+  },
+  {
+    "_id": "BILL-0125",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": "C-136",
+    "soldAt": "2026-10-08T10:49:00+05:30"
+  },
+  {
+    "_id": "BILL-0126",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-08T10:50:00+05:30"
+  },
+  {
+    "_id": "BILL-0127",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-239",
+    "soldAt": "2026-10-08T10:54:00+05:30"
+  },
+  {
+    "_id": "BILL-0128",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-235",
+    "soldAt": "2026-10-08T11:06:00+05:30"
+  },
+  {
+    "_id": "BILL-0129",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-210",
+    "soldAt": "2026-10-08T11:09:00+05:30"
+  },
+  {
+    "_id": "BILL-0130",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-129",
+    "soldAt": "2026-10-08T11:26:00+05:30"
+  },
+  {
+    "_id": "BILL-0131",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-08T11:30:00+05:30"
+  },
+  {
+    "_id": "BILL-0132",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-238",
+    "soldAt": "2026-10-08T11:32:00+05:30"
+  },
+  {
+    "_id": "BILL-0133",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-248",
+    "soldAt": "2026-10-08T11:36:00+05:30"
+  },
+  {
+    "_id": "BILL-0134",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 4,
+    "customerRef": "C-248",
+    "soldAt": "2026-10-08T11:37:00+05:30"
+  },
+  {
+    "_id": "BILL-0135",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-144",
+    "soldAt": "2026-10-08T11:50:00+05:30"
+  },
+  {
+    "_id": "BILL-0136",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-08T11:53:00+05:30"
+  },
+  {
+    "_id": "BILL-0137",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-151",
+    "soldAt": "2026-10-08T11:57:00+05:30"
+  },
+  {
+    "_id": "BILL-0138",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T11:58:00+05:30"
+  },
+  {
+    "_id": "BILL-0139",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-08T12:09:00+05:30"
+  },
+  {
+    "_id": "BILL-0140",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-121",
+    "soldAt": "2026-10-08T12:10:00+05:30"
+  },
+  {
+    "_id": "BILL-0141",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-08T12:10:00+05:30"
+  },
+  {
+    "_id": "BILL-0142",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-211",
+    "soldAt": "2026-10-08T12:17:00+05:30"
+  },
+  {
+    "_id": "BILL-0143",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-08T12:19:00+05:30"
+  },
+  {
+    "_id": "BILL-0144",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-238",
+    "soldAt": "2026-10-08T12:25:00+05:30"
+  },
+  {
+    "_id": "BILL-0145",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-08T12:44:00+05:30"
+  },
+  {
+    "_id": "BILL-0146",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-192",
+    "soldAt": "2026-10-08T12:48:00+05:30"
+  },
+  {
+    "_id": "BILL-0147",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-08T12:51:00+05:30"
+  },
+  {
+    "_id": "BILL-0148",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-113",
+    "soldAt": "2026-10-08T12:53:00+05:30"
+  },
+  {
+    "_id": "BILL-0149",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-166",
+    "soldAt": "2026-10-08T12:54:00+05:30"
+  },
+  {
+    "_id": "BILL-0150",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-205",
+    "soldAt": "2026-10-08T12:55:00+05:30"
+  },
+  {
+    "_id": "BILL-0151",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-08T13:02:00+05:30"
+  },
+  {
+    "_id": "BILL-0152",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-242",
+    "soldAt": "2026-10-08T13:05:00+05:30"
+  },
+  {
+    "_id": "BILL-0153",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T13:09:00+05:30"
+  },
+  {
+    "_id": "BILL-0154",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-08T13:16:00+05:30"
+  },
+  {
+    "_id": "BILL-0155",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T13:18:00+05:30"
+  },
+  {
+    "_id": "BILL-0156",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-08T13:19:00+05:30"
+  },
+  {
+    "_id": "BILL-0157",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-205",
+    "soldAt": "2026-10-08T13:22:00+05:30"
+  },
+  {
+    "_id": "BILL-0158",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-193",
+    "soldAt": "2026-10-08T13:24:00+05:30"
+  },
+  {
+    "_id": "BILL-0159",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-227",
+    "soldAt": "2026-10-08T13:28:00+05:30"
+  },
+  {
+    "_id": "BILL-0160",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-173",
+    "soldAt": "2026-10-08T13:46:00+05:30"
+  },
+  {
+    "_id": "BILL-0161",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-182",
+    "soldAt": "2026-10-08T13:48:00+05:30"
+  },
+  {
+    "_id": "BILL-0162",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-183",
+    "soldAt": "2026-10-08T13:59:00+05:30"
+  },
+  {
+    "_id": "BILL-0163",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T14:11:00+05:30"
+  },
+  {
+    "_id": "BILL-0164",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-123",
+    "soldAt": "2026-10-08T14:12:00+05:30"
+  },
+  {
+    "_id": "BILL-0165",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T14:39:00+05:30"
+  },
+  {
+    "_id": "BILL-0166",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-101",
+    "soldAt": "2026-10-08T14:43:00+05:30"
+  },
+  {
+    "_id": "BILL-0167",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": "C-228",
+    "soldAt": "2026-10-08T14:44:00+05:30"
+  },
+  {
+    "_id": "BILL-0168",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-231",
+    "soldAt": "2026-10-08T14:45:00+05:30"
+  },
+  {
+    "_id": "BILL-0169",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-225",
+    "soldAt": "2026-10-08T14:45:00+05:30"
+  },
+  {
+    "_id": "BILL-0170",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": "C-183",
+    "soldAt": "2026-10-08T14:59:00+05:30"
+  },
+  {
+    "_id": "BILL-0171",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-121",
+    "soldAt": "2026-10-08T15:00:00+05:30"
+  },
+  {
+    "_id": "BILL-0172",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-119",
+    "soldAt": "2026-10-08T15:00:00+05:30"
+  },
+  {
+    "_id": "BILL-0173",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-235",
+    "soldAt": "2026-10-08T15:02:00+05:30"
+  },
+  {
+    "_id": "BILL-0174",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-178",
+    "soldAt": "2026-10-08T15:07:00+05:30"
+  },
+  {
+    "_id": "BILL-0175",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-215",
+    "soldAt": "2026-10-08T15:18:00+05:30"
+  },
+  {
+    "_id": "BILL-0176",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-182",
+    "soldAt": "2026-10-08T15:29:00+05:30"
+  },
+  {
+    "_id": "BILL-0177",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T15:42:00+05:30"
+  },
+  {
+    "_id": "BILL-0178",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T15:49:00+05:30"
+  },
+  {
+    "_id": "BILL-0179",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-247",
+    "soldAt": "2026-10-08T15:50:00+05:30"
+  },
+  {
+    "_id": "BILL-0180",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-08T15:54:00+05:30"
+  },
+  {
+    "_id": "BILL-0181",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-180",
+    "soldAt": "2026-10-08T15:59:00+05:30"
+  },
+  {
+    "_id": "BILL-0182",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-227",
+    "soldAt": "2026-10-08T16:22:00+05:30"
+  },
+  {
+    "_id": "BILL-0183",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-08T16:31:00+05:30"
+  },
+  {
+    "_id": "BILL-0184",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-209",
+    "soldAt": "2026-10-08T16:47:00+05:30"
+  },
+  {
+    "_id": "BILL-0185",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-121",
+    "soldAt": "2026-10-08T16:47:00+05:30"
+  },
+  {
+    "_id": "BILL-0186",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 4,
+    "customerRef": "C-209",
+    "soldAt": "2026-10-08T16:56:00+05:30"
+  },
+  {
+    "_id": "BILL-0187",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T17:01:00+05:30"
+  },
+  {
+    "_id": "BILL-0188",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-113",
+    "soldAt": "2026-10-08T17:02:00+05:30"
+  },
+  {
+    "_id": "BILL-0189",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T17:09:00+05:30"
+  },
+  {
+    "_id": "BILL-0190",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-235",
+    "soldAt": "2026-10-08T17:10:00+05:30"
+  },
+  {
+    "_id": "BILL-0191",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-201",
+    "soldAt": "2026-10-08T17:12:00+05:30"
+  },
+  {
+    "_id": "BILL-0192",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-124",
+    "soldAt": "2026-10-08T17:19:00+05:30"
+  },
+  {
+    "_id": "BILL-0193",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-182",
+    "soldAt": "2026-10-08T17:21:00+05:30"
+  },
+  {
+    "_id": "BILL-0194",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-206",
+    "soldAt": "2026-10-08T17:30:00+05:30"
+  },
+  {
+    "_id": "BILL-0195",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-217",
+    "soldAt": "2026-10-08T17:37:00+05:30"
+  },
+  {
+    "_id": "BILL-0196",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T17:39:00+05:30"
+  },
+  {
+    "_id": "BILL-0197",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-191",
+    "soldAt": "2026-10-08T17:50:00+05:30"
+  },
+  {
+    "_id": "BILL-0198",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-164",
+    "soldAt": "2026-10-08T18:02:00+05:30"
+  },
+  {
+    "_id": "BILL-0199",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-128",
+    "soldAt": "2026-10-08T18:02:00+05:30"
+  },
+  {
+    "_id": "BILL-0200",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-216",
+    "soldAt": "2026-10-08T18:02:00+05:30"
+  },
+  {
+    "_id": "BILL-0201",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-08T18:03:00+05:30"
+  },
+  {
+    "_id": "BILL-0202",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-196",
+    "soldAt": "2026-10-08T18:09:00+05:30"
+  },
+  {
+    "_id": "BILL-0203",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-08T18:12:00+05:30"
+  },
+  {
+    "_id": "BILL-0204",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-162",
+    "soldAt": "2026-10-08T18:23:00+05:30"
+  },
+  {
+    "_id": "BILL-0205",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 4,
+    "customerRef": "C-117",
+    "soldAt": "2026-10-08T18:23:00+05:30"
+  },
+  {
+    "_id": "BILL-0206",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-140",
+    "soldAt": "2026-10-08T18:36:00+05:30"
+  },
+  {
+    "_id": "BILL-0207",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-172",
+    "soldAt": "2026-10-08T18:37:00+05:30"
+  },
+  {
+    "_id": "BILL-0208",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-08T18:40:00+05:30"
+  },
+  {
+    "_id": "BILL-0209",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-145",
+    "soldAt": "2026-10-08T18:56:00+05:30"
+  },
+  {
+    "_id": "BILL-0210",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-08T19:04:00+05:30"
+  },
+  {
+    "_id": "BILL-0211",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-160",
+    "soldAt": "2026-10-08T19:07:00+05:30"
+  },
+  {
+    "_id": "BILL-0212",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-159",
+    "soldAt": "2026-10-08T19:15:00+05:30"
+  },
+  {
+    "_id": "BILL-0213",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-08T19:18:00+05:30"
+  },
+  {
+    "_id": "BILL-0214",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-144",
+    "soldAt": "2026-10-08T19:44:00+05:30"
+  },
+  {
+    "_id": "BILL-0215",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-181",
+    "soldAt": "2026-10-09T09:08:00+05:30"
+  },
+  {
+    "_id": "BILL-0216",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-206",
+    "soldAt": "2026-10-09T09:27:00+05:30"
+  },
+  {
+    "_id": "BILL-0217",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-09T09:27:00+05:30"
+  },
+  {
+    "_id": "BILL-0218",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-174",
+    "soldAt": "2026-10-09T09:31:00+05:30"
+  },
+  {
+    "_id": "BILL-0219",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-178",
+    "soldAt": "2026-10-09T09:48:00+05:30"
+  },
+  {
+    "_id": "BILL-0220",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-09T09:50:00+05:30"
+  },
+  {
+    "_id": "BILL-0221",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-169",
+    "soldAt": "2026-10-09T09:53:00+05:30"
+  },
+  {
+    "_id": "BILL-0222",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-09T10:30:00+05:30"
+  },
+  {
+    "_id": "BILL-0223",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-221",
+    "soldAt": "2026-10-09T10:31:00+05:30"
+  },
+  {
+    "_id": "BILL-0224",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-211",
+    "soldAt": "2026-10-09T10:39:00+05:30"
+  },
+  {
+    "_id": "BILL-0225",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-247",
+    "soldAt": "2026-10-09T10:44:00+05:30"
+  },
+  {
+    "_id": "BILL-0226",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-09T10:53:00+05:30"
+  },
+  {
+    "_id": "BILL-0227",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-09T11:00:00+05:30"
+  },
+  {
+    "_id": "BILL-0228",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-242",
+    "soldAt": "2026-10-09T11:09:00+05:30"
+  },
+  {
+    "_id": "BILL-0229",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": "C-163",
+    "soldAt": "2026-10-09T11:11:00+05:30"
+  },
+  {
+    "_id": "BILL-0230",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-09T11:12:00+05:30"
+  },
+  {
+    "_id": "BILL-0231",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-09T11:12:00+05:30"
+  },
+  {
+    "_id": "BILL-0232",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-211",
+    "soldAt": "2026-10-09T11:27:00+05:30"
+  },
+  {
+    "_id": "BILL-0233",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": "C-207",
+    "soldAt": "2026-10-09T11:32:00+05:30"
+  },
+  {
+    "_id": "BILL-0234",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-226",
+    "soldAt": "2026-10-09T11:36:00+05:30"
+  },
+  {
+    "_id": "BILL-0235",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-183",
+    "soldAt": "2026-10-09T12:00:00+05:30"
+  },
+  {
+    "_id": "BILL-0236",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-118",
+    "soldAt": "2026-10-09T12:06:00+05:30"
+  },
+  {
+    "_id": "BILL-0237",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-160",
+    "soldAt": "2026-10-09T12:08:00+05:30"
+  },
+  {
+    "_id": "BILL-0238",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-205",
+    "soldAt": "2026-10-09T12:11:00+05:30"
+  },
+  {
+    "_id": "BILL-0239",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-109",
+    "soldAt": "2026-10-09T12:25:00+05:30"
+  },
+  {
+    "_id": "BILL-0240",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-09T12:27:00+05:30"
+  },
+  {
+    "_id": "BILL-0241",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-165",
+    "soldAt": "2026-10-09T12:35:00+05:30"
+  },
+  {
+    "_id": "BILL-0242",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-09T12:37:00+05:30"
+  },
+  {
+    "_id": "BILL-0243",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-193",
+    "soldAt": "2026-10-09T12:54:00+05:30"
+  },
+  {
+    "_id": "BILL-0244",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": "C-165",
+    "soldAt": "2026-10-09T13:11:00+05:30"
+  },
+  {
+    "_id": "BILL-0245",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": "C-120",
+    "soldAt": "2026-10-09T13:30:00+05:30"
+  },
+  {
+    "_id": "BILL-0246",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-09T13:41:00+05:30"
+  },
+  {
+    "_id": "BILL-0247",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-113",
+    "soldAt": "2026-10-09T13:42:00+05:30"
+  },
+  {
+    "_id": "BILL-0248",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-09T13:43:00+05:30"
+  },
+  {
+    "_id": "BILL-0249",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-09T13:48:00+05:30"
+  },
+  {
+    "_id": "BILL-0250",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-09T13:51:00+05:30"
+  },
+  {
+    "_id": "BILL-0251",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": "C-183",
+    "soldAt": "2026-10-09T13:54:00+05:30"
+  },
+  {
+    "_id": "BILL-0252",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-194",
+    "soldAt": "2026-10-09T13:57:00+05:30"
+  },
+  {
+    "_id": "BILL-0253",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-131",
+    "soldAt": "2026-10-09T13:58:00+05:30"
+  },
+  {
+    "_id": "BILL-0254",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-09T14:07:00+05:30"
+  },
+  {
+    "_id": "BILL-0255",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-159",
+    "soldAt": "2026-10-09T14:15:00+05:30"
+  },
+  {
+    "_id": "BILL-0256",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-161",
+    "soldAt": "2026-10-09T14:20:00+05:30"
+  },
+  {
+    "_id": "BILL-0257",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-245",
+    "soldAt": "2026-10-09T14:30:00+05:30"
+  },
+  {
+    "_id": "BILL-0258",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-232",
+    "soldAt": "2026-10-09T14:56:00+05:30"
+  },
+  {
+    "_id": "BILL-0259",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-126",
+    "soldAt": "2026-10-09T14:57:00+05:30"
+  },
+  {
+    "_id": "BILL-0260",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-226",
+    "soldAt": "2026-10-09T15:01:00+05:30"
+  },
+  {
+    "_id": "BILL-0261",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-09T15:05:00+05:30"
+  },
+  {
+    "_id": "BILL-0262",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-130",
+    "soldAt": "2026-10-09T15:07:00+05:30"
+  },
+  {
+    "_id": "BILL-0263",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-103",
+    "soldAt": "2026-10-09T15:13:00+05:30"
+  },
+  {
+    "_id": "BILL-0264",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-09T15:19:00+05:30"
+  },
+  {
+    "_id": "BILL-0265",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-182",
+    "soldAt": "2026-10-09T15:27:00+05:30"
+  },
+  {
+    "_id": "BILL-0266",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": "C-163",
+    "soldAt": "2026-10-09T15:34:00+05:30"
+  },
+  {
+    "_id": "BILL-0267",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-09T15:34:00+05:30"
+  },
+  {
+    "_id": "BILL-0268",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-232",
+    "soldAt": "2026-10-09T15:37:00+05:30"
+  },
+  {
+    "_id": "BILL-0269",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-131",
+    "soldAt": "2026-10-09T15:41:00+05:30"
+  },
+  {
+    "_id": "BILL-0270",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-246",
+    "soldAt": "2026-10-09T15:46:00+05:30"
+  },
+  {
+    "_id": "BILL-0271",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-223",
+    "soldAt": "2026-10-09T16:08:00+05:30"
+  },
+  {
+    "_id": "BILL-0272",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-09T16:09:00+05:30"
+  },
+  {
+    "_id": "BILL-0273",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-216",
+    "soldAt": "2026-10-09T16:13:00+05:30"
+  },
+  {
+    "_id": "BILL-0274",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-222",
+    "soldAt": "2026-10-09T16:17:00+05:30"
+  },
+  {
+    "_id": "BILL-0275",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-151",
+    "soldAt": "2026-10-09T16:21:00+05:30"
+  },
+  {
+    "_id": "BILL-0276",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-208",
+    "soldAt": "2026-10-09T16:26:00+05:30"
+  },
+  {
+    "_id": "BILL-0277",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-247",
+    "soldAt": "2026-10-09T16:29:00+05:30"
+  },
+  {
+    "_id": "BILL-0278",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": "C-226",
+    "soldAt": "2026-10-09T16:34:00+05:30"
+  },
+  {
+    "_id": "BILL-0279",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-142",
+    "soldAt": "2026-10-09T16:45:00+05:30"
+  },
+  {
+    "_id": "BILL-0280",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": "C-145",
+    "soldAt": "2026-10-09T16:48:00+05:30"
+  },
+  {
+    "_id": "BILL-0281",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-228",
+    "soldAt": "2026-10-09T16:50:00+05:30"
+  },
+  {
+    "_id": "BILL-0282",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-142",
+    "soldAt": "2026-10-09T16:58:00+05:30"
+  },
+  {
+    "_id": "BILL-0283",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-239",
+    "soldAt": "2026-10-09T16:58:00+05:30"
+  },
+  {
+    "_id": "BILL-0284",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": "C-249",
+    "soldAt": "2026-10-09T17:06:00+05:30"
+  },
+  {
+    "_id": "BILL-0285",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-178",
+    "soldAt": "2026-10-09T17:08:00+05:30"
+  },
+  {
+    "_id": "BILL-0286",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 4,
+    "customerRef": null,
+    "soldAt": "2026-10-09T17:26:00+05:30"
+  },
+  {
+    "_id": "BILL-0287",
+    "storeId": "S1",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-114",
+    "soldAt": "2026-10-09T17:36:00+05:30"
+  },
+  {
+    "_id": "BILL-0288",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-139",
+    "soldAt": "2026-10-09T17:40:00+05:30"
+  },
+  {
+    "_id": "BILL-0289",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-09T17:41:00+05:30"
+  },
+  {
+    "_id": "BILL-0290",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-136",
+    "soldAt": "2026-10-09T17:43:00+05:30"
+  },
+  {
+    "_id": "BILL-0291",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-09T17:44:00+05:30"
+  },
+  {
+    "_id": "BILL-0292",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 4,
+    "customerRef": "C-119",
+    "soldAt": "2026-10-09T17:44:00+05:30"
+  },
+  {
+    "_id": "BILL-0293",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-183",
+    "soldAt": "2026-10-09T17:48:00+05:30"
+  },
+  {
+    "_id": "BILL-0294",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-09T18:03:00+05:30"
+  },
+  {
+    "_id": "BILL-0295",
+    "storeId": "S2",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-209",
+    "soldAt": "2026-10-09T18:07:00+05:30"
+  },
+  {
+    "_id": "BILL-0296",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": "C-226",
+    "soldAt": "2026-10-09T18:15:00+05:30"
+  },
+  {
+    "_id": "BILL-0297",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": "C-202",
+    "soldAt": "2026-10-09T18:17:00+05:30"
+  },
+  {
+    "_id": "BILL-0298",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-194",
+    "soldAt": "2026-10-09T18:21:00+05:30"
+  },
+  {
+    "_id": "BILL-0299",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-09T18:40:00+05:30"
+  },
+  {
+    "_id": "BILL-0300",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-09T18:40:00+05:30"
+  },
+  {
+    "_id": "BILL-0301",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-09T18:42:00+05:30"
+  },
+  {
+    "_id": "BILL-0302",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-207",
+    "soldAt": "2026-10-09T18:44:00+05:30"
+  },
+  {
+    "_id": "BILL-0303",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": "C-164",
+    "soldAt": "2026-10-09T18:47:00+05:30"
+  },
+  {
+    "_id": "BILL-0304",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-179",
+    "soldAt": "2026-10-09T18:50:00+05:30"
+  },
+  {
+    "_id": "BILL-0305",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 3,
+    "customerRef": null,
+    "soldAt": "2026-10-09T19:01:00+05:30"
+  },
+  {
+    "_id": "BILL-0306",
+    "storeId": "S4",
+    "batchId": "PB-103",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-09T19:01:00+05:30"
+  },
+  {
+    "_id": "BILL-0307",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 2,
+    "customerRef": "C-184",
+    "soldAt": "2026-10-09T19:03:00+05:30"
+  },
+  {
+    "_id": "BILL-0308",
+    "storeId": "S3",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-227",
+    "soldAt": "2026-10-09T19:09:00+05:30"
+  },
+  {
+    "_id": "BILL-0309",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": null,
+    "soldAt": "2026-10-09T19:15:00+05:30"
+  },
+  {
+    "_id": "BILL-0310",
+    "storeId": "S2",
+    "batchId": "PB-101",
+    "units": 1,
+    "customerRef": "C-211",
+    "soldAt": "2026-10-09T19:32:00+05:30"
+  },
+  {
+    "_id": "BILL-0311",
+    "storeId": "S1",
+    "batchId": "PB-103",
+    "units": 1,
+    "customerRef": "C-211",
+    "soldAt": "2026-10-09T19:34:00+05:30"
+  },
+  {
+    "_id": "BILL-0312",
+    "storeId": "S3",
+    "batchId": "PB-102",
+    "units": 1,
+    "customerRef": "C-159",
+    "soldAt": "2026-10-09T19:38:00+05:30"
+  },
+  {
+    "_id": "BILL-0313",
+    "storeId": "S1",
+    "batchId": "PB-101",
+    "units": 2,
+    "customerRef": null,
+    "soldAt": "2026-10-09T19:47:00+05:30"
+  }
+]
