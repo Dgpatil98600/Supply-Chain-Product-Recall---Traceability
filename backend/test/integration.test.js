@@ -2,7 +2,9 @@ import test, { before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { spawn } from 'node:child_process'
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { resolve } from 'node:path'
 import { io } from 'socket.io-client'
 import mongoose from 'mongoose'
@@ -59,6 +61,39 @@ function openSocket(cookie, source = origin) {
   return socket
 }
 const event = (socket, name) => once(socket, name, { signal: AbortSignal.timeout(5000) })
+
+test('node server.js from src uses the parent .env and starts without seed data', async (t) => {
+  // Isolate both the configuration and the database from the developer's machine.
+  const root = mkdtempSync(resolve('test-mongo-startup-'))
+  const src = resolve(root, 'src')
+  t.after(() => rmSync(root, { recursive: true, force: true, maxRetries: 5 }))
+  mkdirSync(src)
+  const source = new URL('../src/', import.meta.url)
+  for (const name of readdirSync(source).filter((file) => file.endsWith('.js'))) {
+    copyFileSync(new URL(name, source), resolve(src, name))
+  }
+  const probe = createServer().listen(0, '127.0.0.1')
+  await once(probe, 'listening')
+  const { port } = probe.address()
+  await new Promise((done) => probe.close(done))
+  writeFileSync(resolve(root, '.env'), [
+    'MONGO_URI=' + replica.uri, 'DB_NAME=recallchain_test_startup',
+    'WEB_ORIGIN=' + origin, 'PORT=' + port, 'DEMO_LOGIN=false',
+  ].join('\n'))
+  const child = spawn(process.execPath, ['server.js'], { cwd: src, env: {}, windowsHide: true })
+  const closed = once(child, 'close')
+  try {
+    const ready = once(child.stdout, 'data', { signal: AbortSignal.timeout(20000) })
+    const result = await Promise.race([ready, closed])
+    assert.match(String(result[0]), /RecallChain API ready/)
+    const response = await fetch('http://127.0.0.1:' + port + '/api/demo')
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), [])
+  } finally {
+    if (child.exitCode === null) child.kill()
+    await closed
+  }
+})
 
 async function login(account) {
   const { cookie } = await request('login', 200, '', { account, password: 'drill-' + account })

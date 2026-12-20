@@ -15,7 +15,7 @@ import { impactReport } from './report.js'
 import { dashboard, trace } from './queries.js'
 import { Session } from './models.js'
 
-export function createApp(origin, allowDemo = demo) {
+export function createApp(origin, allowDemo = demo, webRoot) {
   const app = express()
   const http = createServer(app)
   const io = new Server(http, {
@@ -100,6 +100,8 @@ export function createApp(origin, allowDemo = demo) {
     }
     res.status(replay ? 200 : 201).json({ id })
   })
+  // Only the local reviewer launcher supplies a compiled React build.
+  if (webRoot) app.use(express.static(webRoot))
   app.use(() => {
     throw new Problem(404, 'No matching endpoint')
   })

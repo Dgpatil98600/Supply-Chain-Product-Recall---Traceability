@@ -4,7 +4,33 @@ When a supplier reports a suspect ingredient, a manufacturer needs to answer thr
 
 RecallChain follows ingredients through production, deliveries and retail sales. It blocks affected stock and tracks how much has been isolated while allowing unrelated batches of the same product to stay on sale. **A new manufacturer starts with an empty network.** All partners, lots, quantities, sales and notices can be entered through the web app.
 
-[Run locally](#run-locally) · [Create a network](#create-a-network) · [Two-minute demo](#two-minute-demo) · [Architecture](#architecture) · [Tests](#verification) · [Code0 activities](#code0-development-activities)
+[Run the review](#run-the-review) · [Persistent setup](#run-locally) · [Create a network](#create-a-network) · [Two-minute demo](#two-minute-demo) · [Architecture](#architecture) · [Tests](#verification) · [Code0 activities](#code0-development-activities)
+
+## Run the review
+
+Use this one-terminal setup to try the full app from a fresh clone. Install Git, Node.js 20.15 or later with npm, and MongoDB Community Server. Make sure `mongod --version` works in your terminal. The review starts its own local replica set, API and built React client. No private settings, hosted database, existing account or separate MongoDB service is required.
+
+Run these commands in PowerShell from the folder where you want the checkout. If the repository is already open, start at the first `npm.cmd` command from the repository root. On macOS or Linux use `npm` instead of `npm.cmd`.
+
+```powershell
+git clone https://github.com/Dgpatil98600/Supply-Chain-Product-Recall---Traceability.git RecallChain
+Set-Location .\RecallChain
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+npm.cmd --prefix backend ci
+npm.cmd --prefix backend run review -- ../frontend/dist
+```
+
+Wait for **RecallChain review ready** and open [http://127.0.0.1:4180](http://127.0.0.1:4180). Keep the terminal open.
+
+| What to check | How to try it | Expected result |
+| --- | --- | --- |
+| Existing recall | Choose **Try fictional demo**, select Demo Bar Works (FAC) and sign in. In a private window sign in as Kothrud Store (S1). Confirm DEMO-01 at FAC. | The retailer receives an alert, PB-101 and PB-102 are blocked and PB-103 stays available. Follow the [two-minute walkthrough](#review-checklist). |
+| New data | Choose **Create account** with a test email and a new password. [Invite sites and enter your own transactions](#create-a-network). | The new manufacturer sees an empty network. Four roles can complete the 12-bar workflow below. |
+
+**Review data is temporary.** Press Enter in the terminal to stop and discard it. Repeating the last command starts a fresh review. Use the [persistent setup](#run-locally) to keep accounts and transactions between runs. Both modes use local browser cookies, so use separate browser profiles if running them at the same time.
+
+**Optional automated walkthrough.** With Chrome installed, start a fresh review and run `npm.cmd --prefix frontend run test:browser -- review` in a second terminal from the repository root. This performs the recall and registers four new accounts against the running review. It changes the temporary data, so restart the review before trying the same steps manually.
 
 ![Recall center after a new network produced 12 bars, sold two and isolated the remaining ten](frontend/checks/screenshots/registered-review.png)
 
@@ -21,42 +47,87 @@ RecallChain follows ingredients through production, deliveries and retail sales.
 
 ## Run locally
 
-Tested on Windows with Node.js 20.15.1, npm 10.9.2, MongoDB Community 8.0.0 and Chrome. Install Node.js with npm and MongoDB Server. Make sure `node`, `npm` and `mongod` are on PATH. Chrome is only required for the automated browser tests. Use three PowerShell terminals starting in the repository folder. On other platforms use `npm` in place of `npm.cmd`.
+Tested on Windows with Node.js 20.15.1, npm 10.9.2 and MongoDB Community 8.0.0. Install Node.js with npm and MongoDB Server. Chrome is only needed for the automated browser tests. Use `npm` in place of `npm.cmd` on other platforms.
 
-### 1. Start a local MongoDB replica set
+### First-time setup
+
+Open PowerShell in the repository root, the folder containing `backend` and `frontend`. If you are in `backend\src`, run `Set-Location ..\..` first. Run this block once before starting the servers. It preserves any existing environment files.
 
 ```powershell
-Set-Location backend
+node --version
+npm.cmd --version
+mongod --version
+
+Set-Location .\backend
 if (!(Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 npm.cmd ci
+Set-Location ..\frontend
+if (!(Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+npm.cmd ci
+Set-Location ..
+```
+
+Keep the API configuration in `backend\.env` and the React configuration in `frontend\.env`. The API always finds its file relative to `backend\src\database.js`. You can launch it from different folders without copying `.env` into `src`.
+
+### Start the app
+
+Use three PowerShell terminals. Start each in the repository root, run the blocks in order and leave each terminal open. On later runs, start here.
+
+#### Terminal 1 — MongoDB
+
+```powershell
+Set-Location .\backend
 npm.cmd run db
 ```
 
 Wait for **RecallChain replica set ready**. The [helper](backend/scripts/replica.js) uses loopback port 27181, initializes a single-node `rcLocal` replica set and waits for a writable primary. Data persists in `backend/.local/mongo`. Keep the terminal open. An existing standalone MongoDB service on 27017 can continue running.
 
-### 2. Start the API
+#### Terminal 2 — Node.js and Express API
 
 ```powershell
-Set-Location backend
+Set-Location .\backend
 npm.cmd start
 ```
 
-Wait for **RecallChain API ready**. No seed command is needed. Use `npm.cmd run dev` for automatic restarts during development.
+Wait for **RecallChain API ready**. The default API address is `http://127.0.0.1:4100`. No seed step is needed.
+
+If your terminal is **already in `backend\src`**, use this command instead of the Terminal 2 block. The command ends at `.js`.
+
+```powershell
+node server.js
+```
+
+From `backend`, `node src/server.js` runs the same server and `npm.cmd run dev` restarts it when code changes. Choose just one API command.
 
 If you still have an older local `.env` from a seeded drill, use `node --env-file=.env.example src/server.js` in `backend` to run the default local configuration without overwriting your file. Use the same database on later starts to find your registered accounts.
 
-### 3. Start the React client
+#### Terminal 3 — React frontend
 
 ```powershell
-Set-Location frontend
-if (!(Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
-npm.cmd ci
+Set-Location .\frontend
 npm.cmd run dev
 ```
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Use this exact origin for the cookie, API and live connection. To try the production build locally, stop the frontend development server, then run `npm.cmd run build` and `npm.cmd run preview` in `frontend`.
 
-On later starts, run just the database, API and frontend start commands. Stop the clients and API before stopping the database with Ctrl+C.
+Stop the frontend, then the API, then MongoDB with Ctrl+C in their respective terminals.
+
+### Troubleshooting startup
+
+| Symptom | What to do |
+| --- | --- |
+| `mongod` is not recognized | Add the MongoDB Server `bin` folder to PATH, reopen PowerShell and check `mongod --version`. |
+| Missing API settings | Check the named keys in `backend\.env`. If the file is missing, run the first-time setup. Restart the API after edits. |
+| MongoDB connection or replica readiness error | Wait for Terminal 1 to finish initializing. For the local helper, use the connection setting from `backend\.env.example`, including port 27181 and replica set `rcLocal`. |
+| Port already in use | Check for an existing instance first. If the app is already running, open the frontend. Restart only the service you changed. |
+| 401 from `/api/state` while signed out | The API is reachable. Sign in or create a manufacturer account through the frontend. |
+
+To check the frontend and its connection to the API from another PowerShell terminal, run the commands below. Both return `200` when the app is ready, even before login.
+
+```powershell
+(Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:5173/').StatusCode
+(Invoke-WebRequest -UseBasicParsing -Uri 'http://127.0.0.1:5173/api/demo').StatusCode
+```
 
 ### Configuration
 
@@ -69,7 +140,7 @@ Each app owns its manifest, lockfile, dependencies, environment and scripts. No 
 | `PORT` and `WEB_ORIGIN` | API port 4100 and the exact trusted browser origin. Change both apps together if moving ports. |
 | `DEMO_LOGIN` | Disabled by default. Enables access to fictional sites only when a demo database has been seeded. |
 
-For an existing replica set, skip step 1's `run db` command and set the connection privately. The database user needs permission to run transactions and create databases, collections and indexes for `DB_NAME` and its generated network databases. A standalone server cannot run these transactions. If a port is occupied, stop the other instance or update matching settings. A 403 on sign-in usually means the browser origin differs from `WEB_ORIGIN`.
+For an existing replica set, skip Terminal 1 and set the connection privately. The database user needs permission to run transactions and create databases, collections and indexes for `DB_NAME` and its generated network databases. A standalone server cannot run these transactions. A 403 on sign-in usually means the browser origin differs from `WEB_ORIGIN`.
 
 ## Create a network
 
@@ -99,7 +170,9 @@ Use **Trace explorer** to search a lot or batch. Retailers can also open a recei
 
 ## Two-minute demo
 
-For a fast demonstration with existing history, use the optional fictional dataset. This is separate from the regular signup workflow. Stop the API and use a **fresh** database name in its terminal. Leave the database and frontend running.
+If you used **Run the review**, go straight to the [review checklist](#review-checklist). The sample history is already loaded.
+
+For the persistent three-terminal setup only, stop the API and use a **fresh** database name in its terminal. Leave the database and frontend running.
 
 ```powershell
 Set-Location backend  # Omit when already in backend
@@ -111,6 +184,8 @@ npm.cmd start
 ```
 
 Select **Try fictional demo** from sign-in. Choose a site, then **Sign in**. Names for the seed must start with `recallchain_demo` or `recallchain_accounts` for the corresponding command, with optional lowercase alphanumeric suffixes separated by underscores. The seed refuses an occupied database. Use a new suffix for a fresh drill. Restart the API in a new terminal to return to the regular settings. Never enable fictional sign-in on a public service.
+
+### Review checklist
 
 | Time | What to show |
 | --- | --- |
@@ -199,7 +274,7 @@ npm.cmd run lint
 npm.cmd run build
 ```
 
-Both lint runs and the production build passed. The backend suite passed **23 tests, 0 failures** across four impact calculations, thirteen MongoDB integration tests and six CSV tests. Coverage includes invitation expiry and concurrent redemption, isolated networks reusing codes, cross-site access, competing sales, competing code reservations, receipt races, duplicate retries and confirmation against stale previews. Tests use disposable replica sets.
+Both lint runs and the production build passed. The backend suite passed **24 tests, 0 failures** across four impact calculations, fourteen MongoDB integration tests and six CSV tests. The startup test runs `node server.js` from `backend/src` with only the parent `backend/.env` present and verifies the API against an empty database. Other tests cover invitation expiry and concurrent redemption, isolated networks reusing codes, cross-site access, competing sales, competing code reservations, receipt races, duplicate retries and confirmation against stale previews. Tests use disposable replica sets.
 
 For each browser check, start the API in the backend terminal. Wait for **Browser test API ready** and run the frontend command in a second terminal. Finish one row before starting another.
 
@@ -213,6 +288,7 @@ The test API uses port 4114, 4112 or 4113 respectively. Playwright runs installe
 
 ## Known limitations
 
+- The clean install on Node.js 20.15.1 reported two critical npm audit findings for the backend's `mongoose` and `mongodb` packages. Use test data on loopback for evaluation. Before deploying, move to a supported Node.js and driver combination, rerun `npm.cmd --prefix backend audit` and repeat the integration tests.
 - Each account represents one site in one network. Invitations are delivered manually. Email ownership verification, password recovery and user offboarding are outside the current scope.
 - Each network has a single manufacturer and a one-stage recipe. Holds and interceptions are operational records. The app does not perform safety certification, notify consumers, track disposal or close a recall.
 - The default setup runs on loopback. A public deployment needs HTTPS, private database access, backups, registration controls and application monitoring. The in-memory rate limiter and Socket.IO rooms assume one API process. The database-per-network design is intended for small deployments.

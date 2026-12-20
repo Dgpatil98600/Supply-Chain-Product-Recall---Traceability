@@ -1,8 +1,11 @@
 import { existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import mongoose from 'mongoose'
 import { models } from './models.js'
 
-if (existsSync('.env')) process.loadEnvFile()
+// Resolve the same backend/.env for npm scripts and direct launches from src.
+const envFile = fileURLToPath(new URL('../.env', import.meta.url))
+if (existsSync(envFile)) process.loadEnvFile(envFile)
 export const dbName = process.env.DB_NAME
 export const origin = process.env.WEB_ORIGIN
 export const demo = process.env.DEMO_LOGIN === 'true'

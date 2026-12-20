@@ -4,14 +4,17 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 const mode = process.argv[2] || 'register'
-const base = 'http://127.0.0.1:5181'
-process.env.API_TARGET = 'http://127.0.0.1:' + (mode === 'register' ? 4114 : mode === 'accounts' ? 4112 : 4113)
-process.env.WEB_PORT = '5181'
+const review = mode === 'review'
+const base = review ? 'http://127.0.0.1:4180' : 'http://127.0.0.1:5181'
+if (!review) {
+  process.env.API_TARGET = 'http://127.0.0.1:' + (mode === 'register' ? 4114 : mode === 'accounts' ? 4112 : 4113)
+  process.env.WEB_PORT = '5181'
+}
 const errors = []
 const folder = process.argv.includes('--screenshots') ? 'checks/screenshots' : '.local/checks'
 mkdirSync(folder, { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
-const server = await preview()
+const server = review ? null : await preview()
 const click = (page, name) => page.getByRole('button', { name, exact: true }).click()
 const row = (p, text) => p.locator('tbody tr').filter({ hasText: text }).first()
 const fill = (page, name, value) => page.getByLabel(name).fill(String(value))
@@ -234,7 +237,7 @@ async function signup(page, name, email, password, code) {
 async function registration() {
   const fac = await openApp()
   await snap(fac, 'login')
-  assert.equal(await fac.getByText('Try fictional demo').count(), 0)
+  assert.equal(await fac.getByText('Try fictional demo').count(), review ? 1 : 0)
   const email = 'manufacturer@example.test'
   const password = crypto.randomUUID()
   await signup(fac, 'Green Valley Foods', email, password)
@@ -283,7 +286,9 @@ async function registration() {
   return fac
 }
 try {
-  const fac = await (mode === 'register' ? registration() : mode === 'accounts' ? accounts() : demo())
+  // Exercise both workflows against the same running review instance.
+  if (review) await demo()
+  const fac = await (review || mode === 'register' ? registration() : mode === 'accounts' ? accounts() : demo())
   assert.deepEqual(errors, [])
   await Promise.all([
     fac.waitForResponse((r) => r.url().endsWith('/api/logout')),
@@ -292,8 +297,7 @@ try {
 } catch (error) {
   for (const c of browser.contexts()) {
     const p = c.pages()[0]
-    if (p && mode !== 'register') console.log((await p.locator('body').innerText()).slice(-650))
-    if (p && mode === 'register') console.log(await p.locator('h1, h2, .error').allTextContents())
+    if (p) console.log(await p.locator('h1, h2, .error').allTextContents())
   }
   console.log(errors)
   throw error
@@ -304,6 +308,6 @@ try {
     }).catch(() => {})
   }
   await browser.close()
-  server.httpServer.closeAllConnections()
-  server.httpServer.close()
+  server?.httpServer.closeAllConnections()
+  server?.httpServer.close()
 }
