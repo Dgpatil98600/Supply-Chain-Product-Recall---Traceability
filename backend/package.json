@@ -7,15 +7,14 @@
     "node": ">=20.15"
   },
   "scripts": {
-    "db": "node scripts/database.js",
     "seed:demo": "node scripts/seed.js demo",
     "seed:accounts": "node scripts/seed.js accounts",
-    "start": "node src/server.js",
+    "start": "node server.js",
     "review": "node scripts/review.js",
-    "dev": "node --watch src/server.js",
+    "dev": "node --watch server.js",
     "test": "node --test --test-concurrency=1",
     "browser:api": "node scripts/browser-api.js",
-    "lint": "node node_modules/eslint/bin/eslint.js src scripts test"
+    "lint": "node node_modules/eslint/bin/eslint.js server.js src scripts test"
   },
   "dependencies": {
     "express": "^5.1.0",

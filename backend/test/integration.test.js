@@ -12,7 +12,7 @@ import { createApp } from '../src/app.js'
 import { connect } from '../src/database.js'
 import { Invitation, Session } from '../src/models.js'
 import { seed } from '../scripts/import.js'
-import { startReplica } from '../scripts/replica.js'
+import { startLocalDatabase, startReplica } from '../src/replica.js'
 
 const origin = 'http://127.0.0.1:6173'
 const dir = mkdtempSync(resolve('test-mongo-'))
@@ -62,6 +62,37 @@ function openSocket(cookie, source = origin) {
 }
 const event = (socket, name) => once(socket, name, { signal: AbortSignal.timeout(5000) })
 
+async function freePort() {
+  const probe = createServer().listen(0, '127.0.0.1')
+  await once(probe, 'listening')
+  const { port } = probe.address()
+  await new Promise((done) => probe.close(done))
+  return port
+}
+
+test('automatic MongoDB startup preserves data and never takes ownership of an existing server', async (t) => {
+  const directory = mkdtempSync(resolve('test-mongo-persistent-'))
+  t.after(() => rmSync(directory, { recursive: true, force: true, maxRetries: 5 }))
+  const port = await freePort()
+  const uri = 'mongodb://127.0.0.1:' + port + '/?replicaSet=rcLocal'
+  const options = { port, directory }
+  assert.equal(await startLocalDatabase(replica.uri, options), undefined)
+  for (const firstRun of [true, false]) {
+    const owned = await startLocalDatabase(uri, options)
+    assert.ok(owned)
+    const client = new mongoose.mongo.MongoClient(uri, { serverSelectionTimeoutMS: 5000 })
+    try {
+      assert.equal(await startLocalDatabase(uri, options), undefined)
+      const sites = client.db('recallchain_test_startup').collection('sites')
+      if (firstRun) await sites.insertOne({ _id: 'FAC', name: 'First Plant' })
+      assert.equal((await sites.findOne({ _id: 'FAC' })).name, 'First Plant')
+    } finally {
+      await client.close()
+      await owned.stop()
+    }
+  }
+})
+
 test('node server.js from src uses the parent .env and starts without seed data', async (t) => {
   // Isolate both the configuration and the database from the developer's machine.
   const root = mkdtempSync(resolve('test-mongo-startup-'))
@@ -72,10 +103,7 @@ test('node server.js from src uses the parent .env and starts without seed data'
   for (const name of readdirSync(source).filter((file) => file.endsWith('.js'))) {
     copyFileSync(new URL(name, source), resolve(src, name))
   }
-  const probe = createServer().listen(0, '127.0.0.1')
-  await once(probe, 'listening')
-  const { port } = probe.address()
-  await new Promise((done) => probe.close(done))
+  const port = await freePort()
   writeFileSync(resolve(root, '.env'), [
     'MONGO_URI=' + replica.uri, 'DB_NAME=recallchain_test_startup',
     'WEB_ORIGIN=' + origin, 'PORT=' + port, 'DEMO_LOGIN=false',

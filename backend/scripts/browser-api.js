@@ -5,7 +5,7 @@ import mongoose from 'mongoose'
 import { createApp } from '../src/app.js'
 import { connect, prepareIndexes } from '../src/database.js'
 import { seed } from './import.js'
-import { startReplica } from './replica.js'
+import { startReplica } from '../src/replica.js'
 
 const mode = process.argv[2] || 'register'
 if (!['demo', 'register', 'accounts'].includes(mode)) throw Error('Choose register, demo or accounts.')

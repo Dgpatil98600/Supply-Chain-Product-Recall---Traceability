@@ -3,7 +3,21 @@ import { mkdirSync } from 'node:fs'
 import { once } from 'node:events'
 import { setTimeout as delay } from 'node:timers/promises'
 import { createServer } from 'node:net'
+import { fileURLToPath } from 'node:url'
 import { mongo } from 'mongoose'
+
+const localDirectory = fileURLToPath(new URL('../.local/mongo', import.meta.url))
+
+// Only the bundled local configuration opts into process management. A busy
+// port is left alone. The caller must still verify the configured replica set.
+export async function startLocalDatabase(uri, { directory = localDirectory, port = 27181 } = {}) {
+  if (uri !== 'mongodb://127.0.0.1:' + port + '/?replicaSet=rcLocal') return
+  try {
+    return await startReplica(directory, port)
+  } catch (error) {
+    if (error.code !== 'EADDRINUSE') throw error
+  }
+}
 
 export async function startReplica(directory, port = 0) {
   const probe = createServer().listen(port, '127.0.0.1')
@@ -33,22 +47,23 @@ export async function startReplica(directory, port = 0) {
     ],
     { windowsHide: true, stdio: 'ignore' },
   )
-  let failed = false
-  child.on('error', () => {
-    failed = true
-  })
+  await once(child, 'spawn')
+  const running = () => child.exitCode === null && child.signalCode === null
   const uri = 'mongodb://' + host
   const client = new mongo.MongoClient(uri + '/?directConnection=true', {
     serverSelectionTimeoutMS: 25000,
   })
   async function stop() {
-    if (child.exitCode !== null || failed) return
+    if (!running()) return
     const exited = once(child, 'exit')
     const admin = new mongo.MongoClient(uri + '/?directConnection=true', {
       serverSelectionTimeoutMS: 1000,
     })
     try {
-      await admin.db('admin').command({ shutdown: 1, force: true, timeoutSecs: 1 })
+      const db = admin.db('admin')
+      if ((await db.command({ serverStatus: 1 })).pid === child.pid && running()) {
+        await db.command({ shutdown: 1, force: true, timeoutSecs: 1 })
+      }
     } catch {
       /* A shutdown normally closes the connection. */
     }
@@ -60,9 +75,17 @@ export async function startReplica(directory, port = 0) {
   try {
     const deadline = Date.now() + 45000
     let initialized = false
-    while (Date.now() < deadline && child.exitCode === null && !failed) {
+    let verified = false
+    while (Date.now() < deadline && running()) {
       const db = client.db('admin')
       const hello = await db.command({ hello: 1 })
+      // The port can change hands between releasing the probe and mongod binding.
+      if (!verified) {
+        if ((await db.command({ serverStatus: 1 })).pid !== child.pid) {
+          throw Error('MongoDB port belongs to a different process.')
+        }
+        verified = true
+      }
       if (hello?.isWritablePrimary && hello.setName === 'rcLocal') {
         return { uri: uri + '/?replicaSet=rcLocal', child, stop }
       }
@@ -74,7 +97,7 @@ export async function startReplica(directory, port = 0) {
     }
     throw Error('Check mongod on PATH and mongod.log in ' + directory)
   } catch (error) {
-    if (child.exitCode === null && !failed) child.kill()
+    if (running()) child.kill()
     throw error
   } finally {
     await client.close()

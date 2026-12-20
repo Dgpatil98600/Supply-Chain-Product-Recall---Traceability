@@ -6,7 +6,7 @@ import mongoose from 'mongoose'
 import { createApp } from '../src/app.js'
 import { connect } from '../src/database.js'
 import { seed } from './import.js'
-import { startReplica } from './replica.js'
+import { startReplica } from '../src/replica.js'
 
 const webRoot = resolve(process.argv[2] || '')
 const port = 4180

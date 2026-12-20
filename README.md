@@ -71,37 +71,20 @@ Keep the API configuration in `backend\.env` and the React configuration in `fro
 
 ### Start the app
 
-Use three PowerShell terminals. Start each in the repository root, run the blocks in order and leave each terminal open. On later runs, start here.
+Use two PowerShell terminals, each starting in the repository root. On later runs, start here.
 
-#### Terminal 1 — MongoDB
-
-```powershell
-Set-Location .\backend
-npm.cmd run db
-```
-
-Wait for **RecallChain replica set ready**. The [helper](backend/scripts/replica.js) uses loopback port 27181, initializes a single-node `rcLocal` replica set and waits for a writable primary. Data persists in `backend/.local/mongo`. Keep the terminal open. An existing standalone MongoDB service on 27017 can continue running.
-
-#### Terminal 2 — Node.js and Express API
+#### Terminal 1 — Backend including MongoDB
 
 ```powershell
 Set-Location .\backend
-npm.cmd start
-```
-
-Wait for **RecallChain API ready**. The default API address is `http://127.0.0.1:4100`. No seed step is needed.
-
-If your terminal is **already in `backend\src`**, use this command instead of the Terminal 2 block. The command ends at `.js`.
-
-```powershell
 node server.js
 ```
 
-From `backend`, `node src/server.js` runs the same server and `npm.cmd run dev` restarts it when code changes. Choose just one API command.
+Wait for **MongoDB replica set ready. RecallChain API ready.** The backend starts [local MongoDB](backend/src/replica.js) on loopback port 27181, initializes `rcLocal` on first use, waits for a writable primary and prepares the indexes. Express and Socket.IO then start on port 4100. No database command or seed step is needed.
 
-If you still have an older local `.env` from a seeded drill, use `node --env-file=.env.example src/server.js` in `backend` to run the default local configuration without overwriting your file. Use the same database on later starts to find your registered accounts.
+Already in `backend\src`? Run the same `node server.js` command there. The API still uses `backend\.env` and the same persistent data in `backend\.local\mongo`. From `backend`, `npm.cmd start` is equivalent and `npm.cmd run dev` adds automatic restarts. Run only one backend instance.
 
-#### Terminal 3 — React frontend
+#### Terminal 2 — React frontend
 
 ```powershell
 Set-Location .\frontend
@@ -110,7 +93,7 @@ npm.cmd run dev
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Use this exact origin for the cookie, API and live connection. To try the production build locally, stop the frontend development server, then run `npm.cmd run build` and `npm.cmd run preview` in `frontend`.
 
-Stop the frontend, then the API, then MongoDB with Ctrl+C in their respective terminals.
+Press Ctrl+C in each terminal to stop. The backend closes its API and stops only the MongoDB process it launched. Accounts and inventory persist between runs.
 
 ### Troubleshooting startup
 
@@ -118,7 +101,7 @@ Stop the frontend, then the API, then MongoDB with Ctrl+C in their respective te
 | --- | --- |
 | `mongod` is not recognized | Add the MongoDB Server `bin` folder to PATH, reopen PowerShell and check `mongod --version`. |
 | Missing API settings | Check the named keys in `backend\.env`. If the file is missing, run the first-time setup. Restart the API after edits. |
-| MongoDB connection or replica readiness error | Wait for Terminal 1 to finish initializing. For the local helper, use the connection setting from `backend\.env.example`, including port 27181 and replica set `rcLocal`. |
+| MongoDB connection or replica readiness error | For automatic local startup use the exact `MONGO_URI` setting from `backend\.env.example`. Check `backend\.local\mongo\mongod.log` and whether another program is using port 27181. |
 | Port already in use | Check for an existing instance first. If the app is already running, open the frontend. Restart only the service you changed. |
 | 401 from `/api/state` while signed out | The API is reachable. Sign in or create a manufacturer account through the frontend. |
 
@@ -140,7 +123,7 @@ Each app owns its manifest, lockfile, dependencies, environment and scripts. No 
 | `PORT` and `WEB_ORIGIN` | API port 4100 and the exact trusted browser origin. Change both apps together if moving ports. |
 | `DEMO_LOGIN` | Disabled by default. Enables access to fictional sites only when a demo database has been seeded. |
 
-For an existing replica set, skip Terminal 1 and set the connection privately. The database user needs permission to run transactions and create databases, collections and indexes for `DB_NAME` and its generated network databases. A standalone server cannot run these transactions. A 403 on sign-in usually means the browser origin differs from `WEB_ORIGIN`.
+Automatic MongoDB startup applies only to the default local `MONGO_URI`. A running local `rcLocal` instance can be reused. For a separately managed replica set, set your own connection privately in `backend\.env` and use the same backend command. The backend connects without starting or stopping that server. The database user needs permission to run transactions and create databases, collections and indexes for `DB_NAME` and its generated network databases. A standalone server cannot run these transactions. A 403 on sign-in usually means the browser origin differs from `WEB_ORIGIN`.
 
 ## Create a network
 
@@ -172,7 +155,7 @@ Use **Trace explorer** to search a lot or batch. Retailers can also open a recei
 
 If you used **Run the review**, go straight to the [review checklist](#review-checklist). The sample history is already loaded.
 
-For the persistent three-terminal setup only, stop the API and use a **fresh** database name in its terminal. Leave the database and frontend running.
+For the persistent setup only, stop the backend with Ctrl+C and leave the frontend running. Use a **fresh** database name in the backend terminal. The seed command also manages local MongoDB automatically.
 
 ```powershell
 Set-Location backend  # Omit when already in backend
@@ -180,7 +163,7 @@ node fixtures/verify.cjs
 $env:DEMO_LOGIN = 'true'
 $env:DB_NAME = 'recallchain_demo_round1'
 npm.cmd run seed:demo
-npm.cmd start
+node server.js
 ```
 
 Select **Try fictional demo** from sign-in. Choose a site, then **Sign in**. Names for the seed must start with `recallchain_demo` or `recallchain_accounts` for the corresponding command, with optional lowercase alphanumeric suffixes separated by underscores. The seed refuses an occupied database. Use a new suffix for a fresh drill. Restart the API in a new terminal to return to the regular settings. Never enable fictional sign-in on a public service.
@@ -274,7 +257,7 @@ npm.cmd run lint
 npm.cmd run build
 ```
 
-Both lint runs and the production build passed. The backend suite passed **24 tests, 0 failures** across four impact calculations, fourteen MongoDB integration tests and six CSV tests. The startup test runs `node server.js` from `backend/src` with only the parent `backend/.env` present and verifies the API against an empty database. Other tests cover invitation expiry and concurrent redemption, isolated networks reusing codes, cross-site access, competing sales, competing code reservations, receipt races, duplicate retries and confirmation against stale previews. Tests use disposable replica sets.
+Both lint runs and the production build passed. The backend suite passed **25 tests, 0 failures** across four impact calculations, fifteen MongoDB integration tests and six CSV tests. Startup tests check automatic local MongoDB startup, data persistence across restarts, reuse of an existing server and launching from `backend/src` with the parent `backend/.env`. Other tests cover invitation expiry and concurrent redemption, isolated networks reusing codes, cross-site access, competing sales, competing code reservations, receipt races, duplicate retries and confirmation against stale previews. Tests use disposable replica sets.
 
 For each browser check, start the API in the backend terminal. Wait for **Browser test API ready** and run the frontend command in a second terminal. Finish one row before starting another.
 
