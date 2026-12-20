@@ -309,6 +309,7 @@ function Recipe({ lots }) {
 function disabledReason(state, form, batch, status) {
   const { type, id } = form
   if (status === 'Offline') return 'Offline. Reconnect to verify stock before saving.'
+  if (status === 'Reconnecting') return 'Reconnecting. Wait for updated stock before saving.'
   if (status === 'Stale') return 'Waiting for a successful inventory refresh before saving.'
   if (type === 'receive') {
     const transfer = find(state.shipments, id)
@@ -452,6 +453,11 @@ export function ActionForm({ state, form, status, refresh, cancel, done }) {
         {(reason || error) && (
           <div role="alert" className="error">
             {reason || error}
+            {status === 'Stale' && (
+              <button type="button" className="link" onClick={refresh} disabled={busy}>
+                Retry refresh
+              </button>
+            )}
           </div>
         )}
         <div className="buttons">

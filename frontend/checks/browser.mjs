@@ -68,10 +68,26 @@ async function demo() {
   await show(s2, 'Offline. Reconnect to verify stock before saving.')
   const receipt = s2.getByRole('dialog').getByRole('button', { name: 'Receive shipment' })
   assert(await receipt.isDisabled())
+  // The first live invalidation fails while the sale dialog is still open.
+  // Keep the failure in place until the stale state is observed, even on a slow machine.
+  const sale = s.getByRole('dialog')
+  const save = sale.getByRole('button', { name: 'Record sale' })
+  await fill(sale, 'PB-101', 2)
+  const failRefresh = (route) => route.fulfill({ status: 503, json: { error: 'Temporary outage' } })
+  await s.route('**/api/state', failRefresh)
   await click(fac, 'Confirm recall')
   await submit(fac, 'Confirm recall')
+  await show(s, 'Stale')
+  await show(sale, 'Retry refresh')
+  assert(await save.isDisabled())
+  assert.equal(await sale.getByLabel('PB-101 · 250 available').inputValue(), '2')
+  await s.unroute('**/api/state', failRefresh)
+  const recovery = s.waitForResponse((r) => r.url().endsWith('/api/state') && r.ok())
+  await click(sale, 'Retry refresh')
+  await recovery
   await show(s, 'Batch blocked by recall DEMO-01.')
-  assert(await s.getByRole('dialog').getByRole('button', { name: 'Record sale' }).isDisabled())
+  assert(await save.isDisabled())
+  assert.equal(await sale.getByLabel('PB-101').inputValue(), '2')
   await click(s, 'Cancel')
   await s2.context().setOffline(false)
   await show(s2, 'Intercept this shipment. Receipt blocked by recall DEMO-01.')
@@ -120,7 +136,7 @@ async function demo() {
   await click(fac, 'Activity')
   await fac.getByText(/isolated 250/).waitFor()
   console.log(
-    'Demo passed: preview and live CSV, download retry, stale forms, offline recovery, live alert, blocked sale, 139 remaining, 400 isolated, reload, mobile and trace.',
+    'Demo passed: CSV downloads, stale 503 retry, offline recovery, live alert, blocked sale, 139 remaining, 400 isolated, reload, mobile and trace.',
   )
   return fac
 }

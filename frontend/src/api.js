@@ -20,7 +20,7 @@ export async function downloadReport(id, signal) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export async function api(path, body, key) {
+export async function api(path, body, key, signal) {
   const res = await fetch(
     '/api/' + path,
     body
@@ -29,12 +29,12 @@ export async function api(path, body, key) {
           headers: { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) },
           body: JSON.stringify(body),
         }
-      : {},
+      : { signal },
   )
   const data = await res.json().catch(() => null)
   if (!res.ok || !data) {
     const error = new Error(data?.error || 'Cannot reach the server. Please retry.')
-    error.status = res.status
+    error.status = res.ok ? 502 : res.status
     throw error
   }
   return data
@@ -45,21 +45,19 @@ export function useResource(path, revision = 0, keepLast = false) {
   const [attempt, retry] = useState(0)
   useEffect(() => {
     if (!path) return
-    let current = true
-    api(path)
+    const request = new AbortController()
+    api(path, undefined, undefined, AbortSignal.any([request.signal, AbortSignal.timeout(12000)]))
       .then((data) => {
-        if (current) set({ path, data, revision })
+        if (!request.signal.aborted) set({ path, data, revision })
       })
       .catch((error) => {
-        if (!current) return
+        if (request.signal.aborted) return
         const transient = !error.status || error.status >= 500
         set((last) =>
           keepLast && transient && last.path === path ? { ...last, error } : { path, error },
         )
       })
-    return () => {
-      current = false
-    }
+    return () => request.abort()
   }, [path, revision, attempt, keepLast])
   return {
     ...(path && state.path === path && state),
