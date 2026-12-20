@@ -2,7 +2,7 @@ import fixtures from '../fixtures/verify.cjs'
 import mongoose from 'mongoose'
 import { atomic, prepareIndexes } from '../src/database.js'
 import { roles, FACTORY, ensure } from '../src/domain.js'
-import { hashPassword } from '../src/auth.js'
+import { hashPassword } from '../src/passwords.js'
 import { Account, Site, Lot, Batch, Shipment, Sale, Notice } from '../src/models.js'
 
 const grams = (kg) => kg * 1000

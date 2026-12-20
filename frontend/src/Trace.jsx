@@ -35,6 +35,7 @@ function Diagram({ data, batch, sites }) {
       icon: Truck,
       id: s._id,
       title: s.actor + ' → ' + s.toId,
+      fromFactory: s.actor === batch.actor,
       name: siteName(sites, s.actor) + ' → ' + siteName(sites, s.toId),
       quantity: num(s.units) + ' bars',
       status: s.intercept ? 'Intercept' : s.receivedAt ? 'Received' : 'In transit',
@@ -63,8 +64,8 @@ function Diagram({ data, batch, sites }) {
   const stages = [
     sources,
     product ? [product] : [],
-    transfers.filter((t) => t.title.startsWith('FAC ')),
-    transfers.filter((t) => !t.title.startsWith('FAC ')),
+    transfers.filter((t) => t.fromFactory),
+    transfers.filter((t) => !t.fromFactory),
     receipts,
   ].filter((group) => group.length)
   const nodes = stages.flat()

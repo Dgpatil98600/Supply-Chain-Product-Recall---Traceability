@@ -15,8 +15,8 @@ export async function connect(uri = process.env.MONGO_URI, name = dbName) {
   const hello = await mongoose.connection.db.admin().command({ hello: 1 })
   if (!hello.setName || !hello.isWritablePrimary) throw Error('Writable replica set required.')
 }
-export async function prepareIndexes() {
-  for (const model of models) await model.createIndexes()
+export async function prepareIndexes(collections = models) {
+  for (const model of collections) await model.createIndexes()
 }
 export const atomic = (work) =>
   mongoose.connection.transaction(work, {

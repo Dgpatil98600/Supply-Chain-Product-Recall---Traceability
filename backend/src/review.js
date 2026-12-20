@@ -1,7 +1,7 @@
-import { Batch, Lot, Notice, Recall, Sale, Shipment, Site, Action } from './models.js'
 import { calculateImpact, ensure, FACTORY, unique } from './domain.js'
 
-export async function review(id, session) {
+export async function review(id, session, store) {
+  const { Batch, Lot, Notice, Recall, Sale, Shipment, Site, Action } = store
   const notice = await Notice.findById(id).session(session).lean()
   ensure(notice, 'No matching record', 404)
   const lot = await Lot.findById(notice.lotId).session(session).lean()
@@ -30,8 +30,9 @@ export async function review(id, session) {
   return { notice, lot, snapshot, sameSku, actions, overlap, sites }
 }
 
-export async function confirm(id, session) {
-  const { notice, snapshot, overlap } = await review(id, session)
+export async function confirm(id, session, store) {
+  const { Batch, Lot, Notice, Recall, Shipment } = store
+  const { notice, snapshot, overlap } = await review(id, session, store)
   ensure(!notice.confirmedAt, 'Recall already confirmed.', 409, id)
   ensure(!overlap, 'Stock already covered by recall ' + overlap, 409, overlap)
   const batchIds = snapshot.batches.map((b) => b.id)

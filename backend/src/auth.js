@@ -1,68 +1,77 @@
-import { randomBytes, scrypt, timingSafeEqual, createHash } from 'node:crypto'
-import { promisify } from 'node:util'
+import { randomBytes } from 'node:crypto'
 import { Account, Site, Session } from './models.js'
 import { ensure } from './domain.js'
-import { atomic, demo } from './database.js'
+import { atomic } from './database.js'
+import { digest, matchesPassword } from './passwords.js'
+import { register } from './enrollment.js'
+import { storeFor } from './workspace.js'
 import { z } from 'zod'
 
-const derive = promisify(scrypt)
-export const digest = (text) => createHash('sha256').update(text).digest('hex')
-export async function hashPassword(password) {
-  const salt = randomBytes(16).toString('hex')
-  return salt + '.' + (await derive(password, salt, 64)).toString('hex')
-}
 const lifetime = 8 * 60 * 60 * 1000
 function sessionId(headers) {
   const token = headers.cookie?.match(/(?:^|; *)rc=([a-f0-9]{64})(?:;|$)/)?.[1]
   return token && digest(token)
 }
-export async function authenticate(headers) {
+export async function authenticate(headers, allowDemo) {
   const id = sessionId(headers)
   if (!id) return null
   const session = await Session.findOne({ _id: id, expires: { $gt: new Date() } }).lean()
-  if (!session) return null
-  return { session, site: await Site.findById(session.siteId).lean() }
+  if (!session || (!session.workspace && !allowDemo)) return null
+  const store = storeFor(session.workspace)
+  const site = await store.Site.findById(session.siteId).lean()
+  return site && { session, site, store }
 }
-export function authRoutes(api, io, origin) {
+export function authRoutes(api, io, origin, allowDemo) {
   const cookie = { httpOnly: true, secure: origin.startsWith('https:'), sameSite: 'strict', path: '/' }
   const attempts = new Map()
   api.get('/demo', async (req, res) => {
-    res.json(demo ? await Site.find().sort({ _id: 1 }).lean() : [])
+    res.json(allowDemo ? await Site.find().sort({ _id: 1 }).lean() : [])
   })
-  api.post('/login', async (req, res) => {
-    const { account, password } = z
-      .strictObject({
-        account: z.string().min(1).max(32),
-        password: z.string().min(1).max(128),
-      })
-      .parse(req.body)
+  function limit(req, res, next) {
     const entry = attempts.get(req.ip)
     const rate = entry?.until > Date.now() ? entry : { until: Date.now() + 60000, count: 0 }
     attempts.set(req.ip, rate)
     ensure(++rate.count <= 30, 'Too many sign-in attempts. Try again in a minute.', 429)
-    const user = await Account.findById(account).lean()
-    const [salt, hash] = user?.passwordHash.split('.') ?? ['unknown']
-    const actual = await derive(password, salt, 64)
-    ensure(
-      user && timingSafeEqual(actual, Buffer.from(hash, 'hex')),
-      'Check your account and password.',
-      401,
-    )
-    // Count failed and outstanding attempts. Successful partner logins from the
-    // same reverse proxy must not consume the entire network's allowance.
-    rate.count--
+    req.loginRate = rate
+    next()
+  }
+  async function startSession(req, res, user, status = 200) {
     const previous = sessionId(req.headers)
     const token = randomBytes(32).toString('hex')
-    const record = { _id: digest(token), siteId: user.siteId, expires: Date.now() + lifetime }
+    const record = {
+      _id: digest(token), siteId: user.siteId, workspace: user.workspace, expires: Date.now() + lifetime,
+    }
     await atomic(async (session) => {
       if (previous) await Session.deleteOne({ _id: previous }, { session })
       await Session.create([record], { session })
     })
     if (previous) io.in('session:' + previous).disconnectSockets(true)
-    res.cookie('rc', token, { ...cookie, maxAge: lifetime }).json({ ok: true })
+    if (status === 200) req.loginRate.count--
+    res.status(status).cookie('rc', token, { ...cookie, maxAge: lifetime }).json({ ok: true })
+  }
+  api.post('/register', limit, async (req, res) => {
+    const user = await register(req.body, io)
+    await startSession(req, res, user, 201)
+  })
+  api.post('/login', limit, async (req, res) => {
+    const { account, password } = z.strictObject({
+      account: z.string().trim().min(1).max(254),
+      password: z.string().min(1).max(128),
+    }).parse(req.body)
+    const user = await Account.findById(account.includes('@') ? account.toLowerCase() : account).lean()
+    const valid = await matchesPassword(password, user?.passwordHash)
+    ensure(valid && (user.workspace || allowDemo), 'Check your account and password.', 401)
+    await startSession(req, res, user)
+  })
+  api.post('/demo-login', limit, async (req, res) => {
+    ensure(allowDemo, 'Demo access is disabled.', 403)
+    const { account } = z.strictObject({ account: z.string().max(32) }).parse(req.body)
+    const user = await Account.findOne({ _id: account, workspace: null }).lean()
+    ensure(user, 'Demo site unavailable.', 404)
+    await startSession(req, res, user)
   })
   api.use(async (req, res, next) => {
-    const auth = await authenticate(req.headers)
+    const auth = await authenticate(req.headers, allowDemo)
     ensure(auth?.site, 'Please sign in again.', 401)
     req.auth = auth
     next()

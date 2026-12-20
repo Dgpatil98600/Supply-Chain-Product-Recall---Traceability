@@ -3,18 +3,21 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import mongoose from 'mongoose'
 import { createApp } from '../src/app.js'
-import { connect } from '../src/database.js'
+import { connect, prepareIndexes } from '../src/database.js'
 import { seed } from './import.js'
 import { startReplica } from './replica.js'
 
-const mode = process.argv[2] || 'demo'
+const mode = process.argv[2] || 'register'
+if (!['demo', 'register', 'accounts'].includes(mode)) throw Error('Choose register, demo or accounts.')
 const dir = mkdtempSync(resolve('test-mongo-'))
 const replica = await startReplica(dir)
-const { http, io } = createApp('http://127.0.0.1:5181')
+const live = mode === 'register'
+const { http, io } = createApp('http://127.0.0.1:5181', !live)
 try {
   await connect(replica.uri, 'recallchain_test_browser')
-  await seed(mode)
-  const port = mode === 'accounts' ? 4112 : 4113
+  if (live) await prepareIndexes()
+  else await seed(mode)
+  const port = live ? 4114 : mode === 'accounts' ? 4112 : 4113
   http.listen(port, '127.0.0.1')
   await once(http, 'listening')
   console.log('Browser test API ready for ' + mode + ' on port ' + port)
@@ -29,7 +32,7 @@ try {
     http.on('request', (req, res) => {
       if (
         req.method === 'POST' &&
-        (req.originalUrl || req.url) === '/api/logout' &&
+        (req.originalUrl || req.url) === (live ? '/api/test-finished' : '/api/logout') &&
         req.headers.origin === 'http://127.0.0.1:5181'
       ) {
         res.once('finish', () => setTimeout(stop, 1500))

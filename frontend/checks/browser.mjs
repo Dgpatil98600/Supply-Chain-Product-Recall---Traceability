@@ -3,9 +3,9 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
-const mode = process.argv[2] || 'demo'
+const mode = process.argv[2] || 'register'
 const base = 'http://127.0.0.1:5181'
-process.env.API_TARGET = 'http://127.0.0.1:' + (mode === 'accounts' ? 4112 : 4113)
+process.env.API_TARGET = 'http://127.0.0.1:' + (mode === 'register' ? 4114 : mode === 'accounts' ? 4112 : 4113)
 process.env.WEB_PORT = '5181'
 const errors = []
 const folder = process.argv.includes('--screenshots') ? 'checks/screenshots' : '.local/checks'
@@ -20,13 +20,18 @@ async function snap(p, name) {
   await p.evaluate(() => document.fonts.ready)
   await p.screenshot({ path: folder + '/' + name + '.png', fullPage: true })
 }
-async function login(site) {
+async function openApp() {
   const p = await browser.newPage({ viewport: { width: 1440, height: 940 } })
-  p.setDefaultTimeout(9000)
+  p.setDefaultTimeout(15000)
   p.on('pageerror', (e) => errors.push(e.message))
   await p.goto(base)
+  await show(p, 'Welcome back')
+  return p
+}
+async function login(site) {
+  const p = await openApp()
+  await click(p, 'Try fictional demo')
   await p.locator('select').selectOption(site)
-  if (site === 'FAC') await snap(p, 'login')
   await click(p, 'Sign in')
   await show(p, 'Live')
   return p
@@ -141,11 +146,11 @@ async function demo() {
   return fac
 }
 
-async function accounts() {
-  const mill = await login('SUP-1')
-  const fac = await login('FAC')
-  const depot = await login('W1')
-  const store = await login('S1')
+async function accounts(registered) {
+  const mill = registered?.mill ?? await login('SUP-1')
+  const fac = registered?.fac ?? await login('FAC')
+  const depot = registered?.depot ?? await login('W1')
+  const store = registered?.store ?? await login('S1')
   for (const [id, ingredient] of [['SEED-X', 'Seeds'], ['OAT-Y', 'Oats']]) {
     await click(mill, 'Register lot')
     await fill(mill, 'Lot code', id)
@@ -185,12 +190,12 @@ async function accounts() {
     submit(fac, 'Create batch'),
   ])
   assert.deepEqual(request.postDataJSON().inputs, [{ lotId: 'SEED-X', grams: 150 }])
-  for (const [from, to, id] of [
-    [fac, depot, 'W1'],
-    [depot, store, 'S1'],
+  for (const [from, to] of [
+    [fac, depot],
+    [depot, store],
   ]) {
     await click(row(from, 'FRESH-12'), 'Dispatch')
-    await from.getByLabel('Destination').selectOption(id)
+    await from.getByLabel('Destination').selectOption({ index: 1 })
     await fill(from, 'FRESH-12', 12)
     await submit(from, 'Dispatch stock')
     await click(to, 'Transfers')
@@ -202,7 +207,7 @@ async function accounts() {
   await fill(store, 'FRESH-12', 2)
   await submit(store, 'Record sale')
   await click(row(mill, 'SEED-X'), 'Report concern')
-  await fill(mill, 'Reason for reporting', 'Fictional test concern')
+  await fill(mill, 'Reason for reporting', 'Packaging seal failed during inspection. Isolate the affected lot.')
   await submit(mill, 'Report concern')
   await fac.locator('nav button').filter({ hasText: 'Recall center' }).click()
   await click(fac, 'Confirm recall')
@@ -210,13 +215,75 @@ async function accounts() {
   await show(fac, '0 held of 10 on site')
   await fac.locator('.metrics>div').filter({ hasText: 'Sold' }).getByText('2', { exact: true }).waitFor()
   await show(store, 'Blocked')
-  console.log(
-    'Accounts-only passed: register, receive, preserve draft after depletion, make 12, dispatch twice, sell 2, recall 10 on site.',
-  )
+  console.log(mode + ' passed: register, receive, preserve draft after depletion, make 12, dispatch twice, sell 2, recall 10 on site.')
+  return fac
+}
+
+async function signup(page, name, email, password, code) {
+  await click(page, code ? 'Join a network' : 'Create account')
+  await fill(page, 'Site name', name)
+  await fill(page, 'City', 'Nashik')
+  await fill(page, 'Work email', email)
+  if (code) await fill(page, 'Invitation code', code)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await click(page, code ? 'Join network' : 'Create account')
+  await show(page, 'Live')
+  assert.equal(await page.getByText('Fictional demo').count(), 0)
+}
+
+async function registration() {
+  const fac = await openApp()
+  await snap(fac, 'login')
+  assert.equal(await fac.getByText('Try fictional demo').count(), 0)
+  const email = 'manufacturer@example.test'
+  const password = crypto.randomUUID()
+  await signup(fac, 'Green Valley Foods', email, password)
+  await show(fac, 'Connect your sites')
+  await click(fac, 'Sign out')
+  await fill(fac, 'Work email', email)
+  await fac.getByLabel('Password', { exact: true }).fill(password)
+  await click(fac, 'Sign in')
+  await show(fac, 'Live')
+  const registered = { fac }
+  for (const [key, role, name] of [
+    ['mill', 'supplier', 'Meadow Ingredients'],
+    ['depot', 'warehouse', 'Central Distribution'],
+    ['store', 'retailer', 'Market Square'],
+  ]) {
+    const address = key + '@example.test'
+    await click(fac, 'Invite partner')
+    await fill(fac, 'Partner email', address)
+    await fac.getByLabel('Partner role').selectOption(role)
+    await click(fac, 'Create invitation')
+    const code = await fac.getByLabel('Invitation code').inputValue()
+    await click(fac, 'Done')
+    await show(fac, address)
+    const page = await openApp()
+    await signup(page, name, address, crypto.randomUUID(), code)
+    await show(fac, name)
+    registered[key] = page
+  }
+  await show(fac, 'No outstanding invitations.')
+  await show(fac, 'Your network is connected')
+  await snap(fac, 'partners')
+  await fac.setViewportSize({ width: 390, height: 844 })
+  assert(await fac.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  await fac.setViewportSize({ width: 1440, height: 940 })
+  await click(fac, 'View inventory')
+  await accounts(registered)
+  await click(registered.store, 'Acknowledge')
+  await submit(registered.store, 'Acknowledge recall')
+  await click(registered.store, 'Record hold')
+  await submit(registered.store, 'Record hold')
+  await show(fac, '10 held of 10 on site')
+  await fac.reload()
+  await show(fac, '10 held of 10 on site')
+  await snap(fac, 'registered-review')
+  console.log('New network passed: no seed, four registrations, login, live enrollment, mobile and persistent holds.')
   return fac
 }
 try {
-  const fac = await (mode === 'accounts' ? accounts() : demo())
+  const fac = await (mode === 'register' ? registration() : mode === 'accounts' ? accounts() : demo())
   assert.deepEqual(errors, [])
   await Promise.all([
     fac.waitForResponse((r) => r.url().endsWith('/api/logout')),
@@ -225,11 +292,17 @@ try {
 } catch (error) {
   for (const c of browser.contexts()) {
     const p = c.pages()[0]
-    if (p) console.log((await p.locator('body').innerText()).slice(-650))
+    if (p && mode !== 'register') console.log((await p.locator('body').innerText()).slice(-650))
+    if (p && mode === 'register') console.log(await p.locator('h1, h2, .error').allTextContents())
   }
   console.log(errors)
   throw error
 } finally {
+  if (mode === 'register') {
+    await fetch(process.env.API_TARGET + '/api/test-finished', {
+      method: 'POST', headers: { Origin: base },
+    }).catch(() => {})
+  }
   await browser.close()
   server.httpServer.closeAllConnections()
   server.httpServer.close()

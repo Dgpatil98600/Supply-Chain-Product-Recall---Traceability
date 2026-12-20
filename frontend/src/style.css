@@ -304,25 +304,68 @@ small {
   gap: 11px;
   margin-top: 4px;
 }
-.demo {
+.passwordControl {
+  margin-top: 7px;
+}
+.accessLinks {
+  display: grid;
+  text-align: center;
+  gap: 17px;
+  margin-top: 22px;
+  color: var(--muted);
+}
+.accessLinks .link {
+  font-size: 14px;
+  justify-content: center;
+}
+.signup form {
+  gap: 13px;
+}
+.signup .control input {
+  height: 45px;
+}
+.signup > p {
+  margin-bottom: 20px;
+}
+.partnerNext {
+  padding: 20px;
+  background: #e2f3eb;
+  color: #114a39;
+  border-radius: 12px;
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 17px 19px;
-  border-radius: 10px;
-  background: #eff8f4;
-  margin-top: 29px;
-  color: #135c47;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
 }
-.demo svg {
-  width: 20px;
-  height: 20px;
-  margin-top: 1px;
+.partnerNext p {
+  margin-top: 4px;
+  color: #39635a;
 }
-.demo p {
-  margin-top: 3px;
-  color: #4b6e63;
-  font-size: 13px;
+.partnerNext, .partnerTitle {
+  flex-wrap: wrap;
+}
+.issued {
+  display: grid;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.issued input {
+  font-family: monospace;
+  min-width: 0;
+}
+.site > div, .crumb, .siteName, .reason, .noticeTop, .details, .event {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.siteName {
+  max-width: 48vw;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+header .siteName + .status {
+  margin-left: auto;
 }
 .layout {
   --side: 240px;

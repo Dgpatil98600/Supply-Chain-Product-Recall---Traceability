@@ -2,7 +2,10 @@ import express from 'express'
 import { createServer } from 'node:http'
 import { Server } from 'socket.io'
 import { z } from 'zod'
-import { atomic } from './database.js'
+import { atomic, demo } from './database.js'
+import { siteRoom } from './workspace.js'
+import { invitationRoutes } from './enrollment.js'
+import { digest } from './passwords.js'
 import { ensure, FACTORY, Problem, roles, unique } from './domain.js'
 import { authenticate, authRoutes } from './auth.js'
 import { code, rules } from './validation.js'
@@ -12,7 +15,7 @@ import { impactReport } from './report.js'
 import { dashboard, trace } from './queries.js'
 import { Session } from './models.js'
 
-export function createApp(origin) {
+export function createApp(origin, allowDemo = demo) {
   const app = express()
   const http = createServer(app)
   const io = new Server(http, {
@@ -20,9 +23,9 @@ export function createApp(origin) {
   })
   io.use(async (socket, next) => {
     try {
-      const auth = await authenticate(socket.handshake.headers)
+      const auth = await authenticate(socket.handshake.headers, allowDemo)
       if (!auth?.site) return next(new Error('Unauthorized'))
-      socket.data = auth
+      socket.data = { session: auth.session, site: auth.site }
       next()
     } catch {
       next(new Error('Connection failed'))
@@ -35,7 +38,8 @@ export function createApp(origin) {
     socket.join('session:' + session._id)
     const valid = await Session.exists({ _id: session._id, expires: { $gt: new Date() } }).catch(() => null)
     if (!valid || !socket.connected) return socket.disconnect(true)
-    socket.join('site:' + site._id)
+    socket.join(siteRoom(session.workspace, site._id))
+    if (session.workspace) socket.join('network:' + session.workspace)
     const expiry = setTimeout(() => socket.disconnect(true), Math.max(0, session.expires - Date.now()))
     socket.once('disconnect', () => clearTimeout(expiry))
     socket.emit('ready')
@@ -52,24 +56,29 @@ export function createApp(origin) {
     },
     express.json({ limit: '24kb' }),
   )
-  authRoutes(api, io, origin)
-  api.get('/state', async (req, res) => res.json(await atomic((s) => dashboard(req.auth.site, s))))
+  authRoutes(api, io, origin, allowDemo)
+  invitationRoutes(api, io)
+  api.get('/state', async (req, res) => {
+    const { session, site, store } = req.auth
+    const state = await atomic((s) => dashboard(site, s, store))
+    res.json({ ...state, demo: !session.workspace, viewId: digest(session._id).slice(0, 24) })
+  })
   api.use('/reviews', (req, res, next) => {
     ensure(req.auth.site._id === FACTORY && req.auth.site.role === roles.factory, 'Factory review only.', 403)
     next()
   })
   api.get('/reviews/:id', async (req, res) => {
-    res.json(await atomic((s) => review(code.parse(req.params.id), s)))
+    res.json(await atomic((s) => review(code.parse(req.params.id), s, req.auth.store)))
   })
   api.get('/reviews/:id/report.csv', async (req, res) => {
     const id = code.parse(req.params.id)
-    const data = await atomic((session) => review(id, session))
+    const data = await atomic((session) => review(id, session, req.auth.store))
     const report = impactReport(data)
     res.attachment(report.filename).type('text/csv').set('X-Content-Type-Options', 'nosniff')
     res.send(report.content)
   })
   api.get('/trace/:id', async (req, res) =>
-    res.json(await atomic((s) => trace(req.auth.site, code.parse(req.params.id), s))),
+    res.json(await atomic((s) => trace(req.auth.site, code.parse(req.params.id), s, req.auth.store))),
   )
   api.post('/actions/:type', async (req, res) => {
     const { type } = req.params
@@ -83,11 +92,11 @@ export function createApp(origin) {
     )
     const key = z.uuid().parse(req.get('Idempotency-Key'))
     const body = rule.body.parse(req.body)
-    const { targets, id, replay } = await execute(type, body, site, key)
+    const { targets, id, replay } = await execute(type, body, site, key, req.auth.store)
     for (const target of unique(targets)) {
       // Never broadcast a local receipt number to the factory.
       const eventId = type === 'sale' && target !== site._id ? body.batchId : id
-      io.to('site:' + target).emit('changed', { id: eventId })
+      io.to(siteRoom(req.auth.session.workspace, target)).emit('changed', { id: eventId })
     }
     res.status(replay ? 200 : 201).json({ id })
   })

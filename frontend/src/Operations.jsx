@@ -114,6 +114,8 @@ export function Inventory({ state, go, open }) {
   const factory = state.site.role === 'manufacturer'
   const retail = state.site.role === 'retailer'
   const canMake = state.lots.some((l) => l.receivedAt && !l.recallId && l.remaining)
+  const destination = factory ? 'warehouse' : 'retailer'
+  const canDispatch = state.sites.some((s) => s.role === destination)
   const incoming = state.shipments.filter((t) => t.toId === state.site._id && !t.receivedAt)
   return (
     <>
@@ -133,6 +135,18 @@ export function Inventory({ state, go, open }) {
         )}
       </div>
       <Tasks state={state} open={open} />
+      {!state.demo && factory && !state.sites.some((s) => s.role === 'supplier') && (
+        <div className="warning">
+          Invite a supplier to register your first ingredient lot.
+          <button className="link" onClick={() => go('partners')}>Manage partners</button>
+        </div>
+      )}
+      {!supplier && !retail && !canDispatch && state.batches.some((b) => b.available) && (
+        <div className="warning">
+          {factory ? 'Invite a warehouse before dispatching.' : 'Ask the manufacturer to invite a retailer before dispatching.'}
+          {factory && <button className="link" onClick={() => go('partners')}>Manage partners</button>}
+        </div>
+      )}
       {!!incoming.length && (
         <button className="incoming" onClick={() => go('transfers')}>
           <Truck />
@@ -167,7 +181,7 @@ export function Inventory({ state, go, open }) {
               <button
                 key="action"
                 className="secondary"
-                disabled={!b.available}
+                disabled={!b.available || (!retail && !canDispatch)}
                 onClick={() => open({ type: retail ? 'sale' : 'dispatch', batchId: b._id })}
               >
                 {b.recallId ? 'Blocked' : retail ? 'Record sale' : 'Dispatch'}

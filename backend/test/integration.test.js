@@ -8,7 +8,7 @@ import { io } from 'socket.io-client'
 import mongoose from 'mongoose'
 import { createApp } from '../src/app.js'
 import { connect } from '../src/database.js'
-import { Session } from '../src/models.js'
+import { Invitation, Session } from '../src/models.js'
 import { seed } from '../scripts/import.js'
 import { startReplica } from '../scripts/replica.js'
 
@@ -18,7 +18,7 @@ let replica, app, url
 const sockets = []
 before(async () => {
   replica = await startReplica(dir)
-  app = createApp(origin)
+  app = createApp(origin, true)
   app.http.listen(0, '127.0.0.1')
   await once(app.http, 'listening')
   url = 'http://127.0.0.1:' + app.http.address().port
@@ -75,6 +75,100 @@ async function login(account) {
   }
 }
 const notice = { id: 'DEMO-01' }
+const registration = (id) => ({
+  name: 'Business ' + id, city: 'Nashik', email: id + '@example.test', password: randomUUID(),
+})
+
+test('create an empty workspace, normalize email, reject duplicate accounts and log back in', async () => {
+  await fresh('identity', 'accounts')
+  const person = registration('owner')
+  await request('register', 400, '', { ...person, password: 'short' })
+  await request('register', 400, '', { ...person, role: 'manufacturer' })
+  const { cookie } = await request('register', 201, '', person)
+  const { data } = await request('state', 200, cookie)
+  assert.equal(data.demo, false)
+  assert.deepEqual(data.sites.map((s) => s.name), [person.name])
+  assert.equal(data.site.role, 'manufacturer')
+  assert.equal(data.lots.length + data.batches.length + data.shipments.length, 0)
+  assert.ok(!(JSON.stringify(data).includes(person.email)))
+  const account = person.email.toUpperCase()
+  await request('register', 409, '', { ...person, email: account })
+  await request('logout', 200, cookie, {})
+  await request('state', 401, cookie)
+  await request('login', 401, '', { account, password: randomUUID() })
+  const next = await request('login', 200, '', { account, password: person.password })
+  assert.equal((await request('state', 200, next.cookie)).data.site.name, person.name)
+  await request('demo-login', 404, '', { account: person.email })
+})
+
+test('only the owner can issue invitations, which expire, bind email and redeem once', async () => {
+  await fresh('invitations', 'accounts')
+  const owner = (await request('register', 201, '', registration('plant'))).cookie
+  const partner = registration('farm')
+  const issue = { email: partner.email, role: 'supplier' }
+  const create = async () => (await request('invitations', 201, owner, issue)).data.code
+  await request('invitations', 403, (await login('FAC')).cookie, issue)
+  await request('invitations', 400, owner, { ...issue, role: 'manufacturer' })
+  const old = await create()
+  const expired = await create()
+  await request('register', 400, '', { ...partner, invite: old })
+  await Invitation.updateOne({ email: partner.email }, { expires: new Date(0) })
+  await request('register', 400, '', { ...partner, invite: expired })
+  const revoked = await create()
+  const [row] = (await request('invitations', 200, owner)).data
+  assert.deepEqual(Object.keys(row).sort(), ['_id', 'email', 'expires', 'role'])
+  await request('invitations/' + row._id + '/revoke', 200, owner, {})
+  await request('register', 400, '', { ...partner, invite: revoked })
+  const invite = await create()
+  await request('register', 400, '', { ...registration('someone-else'), invite })
+  const results = await Promise.all([1, 2].map(() => request('register', 0, '', { ...partner, invite })))
+  assert.equal(results.filter((r) => r.status === 201).length, 1)
+  assert.ok(results.some((r) => [400, 409].includes(r.status)))
+  const cookie = results.find((r) => r.status === 201).cookie
+  assert.equal((await request('state', 200, cookie)).data.site.role, 'supplier')
+  await request('invitations', 403, cookie, issue)
+  assert.equal((await request('invitations', 200, owner)).data.length, 0)
+  assert.equal((await request('state', 200, owner)).data.sites.length, 2)
+})
+
+test('two networks can reuse codes without sharing partners, stock, trace, events or recall access', async () => {
+  await fresh('networks', 'accounts')
+  const networks = []
+  for (const id of ['north', 'south']) {
+    const fac = (await request('register', 201, '', registration(id))).cookie
+    const supplier = registration(id + '-supply')
+    const issue = { email: supplier.email, role: 'supplier' }
+    const invite = (await request('invitations', 201, fac, issue)).data.code
+    const mill = (await request('register', 201, '', { ...supplier, invite })).cookie
+    networks.push({ fac, mill })
+  }
+  const [north, south] = networks
+  const pending = { email: 'invitee@example.test', role: 'warehouse' }
+  await request('invitations', 201, north.fac, pending)
+  const [invite] = (await request('invitations', 200, north.fac)).data
+  assert.deepEqual((await request('invitations', 200, south.fac)).data, [])
+  await request('invitations/' + invite._id + '/revoke', 404, south.fac, {})
+  const other = openSocket(south.fac)
+  await event(other, 'ready')
+  const events = []
+  other.on('changed', (row) => events.push(row.id))
+  const lot = { id: 'LOT-4', ingredient: 'Cocoa', grams: 250 }
+  await request('actions/lot', 201, north.mill, lot)
+  await request('trace/LOT-4', 404, south.fac)
+  const notice = (await request('actions/notice', 201, north.mill, {
+    lotId: lot.id, reason: 'Supplier investigation',
+  })).data
+  await request('reviews/' + notice.id, 404, south.fac)
+  await request('actions/confirm', 404, south.fac, notice)
+  const update = event(other, 'changed')
+  await request('actions/lot', 201, south.mill, { ...lot, ingredient: 'Almonds' })
+  await update
+  assert.deepEqual(events, ['LOT-4'])
+  assert.equal((await request('state', 200, south.fac)).data.lots[0].ingredient, 'Almonds')
+  assert.equal((await request('state', 200, north.fac)).data.lots[0].ingredient, 'Cocoa')
+  other.close()
+})
+
 const lookup = (rows, code) => rows.find((row) => row._id === code)
 test(
   'demo review, scoped trace, live recall, interception, holds and reconnect',
@@ -185,10 +279,13 @@ test('empty start, validation, ownership and simultaneous last-unit sales', asyn
   await fac.post('produce', production, 409)
   await fac.post('receiveLot', { id: lot.id })
   await fac.post('receiveLot', { id: lot.id }, 409)
+  await fac.post('produce', { ...production, id: lot.id }, 409)
+  await mill.post('lot', { ...lot, id: 'BILL-45' }, 400)
   const missingInput = { lotId: 'MISSING', grams: 5 }
   await fac.post('produce', { ...production, inputs: [...production.inputs, missingInput] }, 409)
   assert.equal(lookup((await fac.get()).lots, lot.id).remaining, 100)
   await fac.post('produce', production)
+  await mill.post('lot', { ...lot, id: production.id }, 409)
   assert.equal(lookup((await fac.get()).lots, lot.id).remaining, 20)
   await fac.post('produce', { ...production, id: 'TOO-MUCH' }, 409)
   const goods = { batchId: production.id, units: 12 }
@@ -222,6 +319,26 @@ test('empty start, validation, ownership and simultaneous last-unit sales', asyn
   const outcomes = await Promise.all([store.post('sale', final, 0), store.post('sale', final, 0)])
   assert.deepEqual(outcomes.sort(), [201, 409])
   assert.equal(lookup((await store.get()).batches, 'FINAL').units, 0)
+})
+
+test('competing lot and batch registrations cannot create an ambiguous trace code', async () => {
+  await fresh('trace_codes', 'accounts')
+  const mill = await login('SUP-1')
+  const fac = await login('FAC')
+  await mill.post('lot', { id: 'SOURCE', ingredient: 'Oats', grams: 400 })
+  await fac.post('receiveLot', { id: 'SOURCE' })
+  const outcomes = await Promise.all([
+    mill.post('lot', { id: 'SHARED', ingredient: 'Seeds', grams: 200 }, 0),
+    fac.post('produce', {
+      id: 'SHARED', sku: 'PLAIN', product: 'Plain bar', units: 2,
+      inputs: [{ lotId: 'SOURCE', grams: 100 }],
+    }, 0),
+  ])
+  assert.deepEqual([...outcomes].sort(), [201, 409])
+  const state = await fac.get()
+  assert.equal(lookup(state.lots, 'SOURCE').remaining, outcomes[0] === 201 ? 400 : 300)
+  const result = await fac.get('trace/SHARED')
+  assert.equal(result.batches.length, outcomes[0] === 201 ? 0 : 1)
 })
 
 test('confirmation recomputes a stale preview and serializes a concurrent sale', async () => {

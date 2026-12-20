@@ -8,8 +8,19 @@ function model(name, fields, indexes = []) {
   return mongoose.model(name, schema)
 }
 export const Site = model('Site', { name: String, city: String, role: String })
-export const Account = model('Account', { siteId: String, passwordHash: String })
-export const Session = model('Session', { siteId: String, expires: { type: Date, expires: 0 } })
+export const Account = model('Account', {
+  siteId: String, workspace: String, passwordHash: String, createdAt: Date,
+})
+export const Session = model('Session', {
+  siteId: String, workspace: String, expires: { type: Date, expires: 0 },
+})
+export const Invitation = model('Invitation', {
+  workspace: String,
+  email: String,
+  role: String,
+  tokenHash: { type: String, unique: true },
+  expires: { type: Date, expires: 0 },
+}, [{ workspace: 1, expires: 1 }])
 export const Lot = model(
   'Lot',
   {
@@ -93,11 +104,18 @@ export const Action = model(
   },
   [{ recallId: 1, actor: 1, batchId: 1 }],
 )
-export const Operation = model('Operation', { ...audit, digest: String, result: Schema.Types.Mixed })
+export const Operation = model('Operation', {
+  ...audit,
+  digest: String,
+  result: Schema.Types.Mixed,
+  // Lot and batch codes share one search box. Reserve both in the same transaction.
+  traceCode: { type: String, unique: true, sparse: true },
+})
 export const models = [
   Site,
   Account,
   Session,
+  Invitation,
   Lot,
   Batch,
   Shipment,

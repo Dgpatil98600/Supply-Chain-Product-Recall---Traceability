@@ -1,38 +1,51 @@
 # RecallChain
 
-A supplier flags a sunflower seed lot. Which finished bars went to stores, which are still moving, and which have actually been isolated? RecallChain lets a manufacturer and its partners rehearse that decision in a fictional Maharashtra protein-bar network. A different batch of the same product can stay on sale.
+When a supplier reports a suspect ingredient, a manufacturer needs to answer three questions quickly. Which batches used the lot? Where are the affected bars now? Which sites have physically isolated them?
 
-![Manufacturer impact preview](frontend/checks/screenshots/review.png)
+RecallChain follows ingredients through production, deliveries and retail sales. It blocks affected stock and tracks how much has been isolated while allowing unrelated batches of the same product to stay on sale. **A new manufacturer starts with an empty network.** All partners, lots, quantities, sales and notices can be entered through the web app.
 
-[Sign in](frontend/checks/screenshots/login.png) · [Live retailer alert](frontend/checks/screenshots/retailer.png) · [Hold progress](frontend/checks/screenshots/progress.png) · [Receipt trace](frontend/checks/screenshots/trace.png) · [Mobile stock](frontend/checks/screenshots/mobile.png)
+[Run locally](#run-locally) · [Create a network](#create-a-network) · [Two-minute demo](#two-minute-demo) · [Architecture](#architecture) · [Tests](#verification) · [Code0 activities](#code0-development-activities)
 
-## Local quick start
+![Recall center after a new network produced 12 bars, sold two and isolated the remaining ten](frontend/checks/screenshots/registered-review.png)
 
-Tested on Windows with Node 20.15.1, npm 10.9.2, MongoDB Community 8.0.0 and Chrome. Use a compatible Node release with the built-in env file loader. Put `node`, `npm.cmd` and `mongod` on PATH. Chrome is needed only for the automated browser checks. Commands below use PowerShell and start from the repository directory in **three separate terminals**. On other platforms use `npm` in place of `npm.cmd`.
+[Sign in](frontend/checks/screenshots/login.png) · [Connected partners](frontend/checks/screenshots/partners.png) · [Recall preview](frontend/checks/screenshots/review.png) · [Live store alert](frontend/checks/screenshots/retailer.png) · [Physical holds](frontend/checks/screenshots/progress.png) · [Receipt trace](frontend/checks/screenshots/trace.png) · [Mobile inventory](frontend/checks/screenshots/mobile.png)
 
-### 1. Start the dedicated database
+## Who does what
+
+| Role | Daily work | During a recall |
+| --- | --- | --- |
+| Manufacturer | Create a network, invite or revoke pending partners, receive ingredients, make batches, dispatch stock | Review supplier notices, preview impact, confirm the recall, monitor holds and export CSV |
+| Supplier | Register ingredient lots in grams, check factory receipt and trace their use | Report a concern against a lot that belongs to the supplier |
+| Warehouse | Receive from the factory and dispatch to retailers | Intercept flagged shipments, acknowledge the alert and record quantities isolated |
+| Retailer | Receive deliveries, record sales and look up local receipts | Stop affected sales, keep unaffected batches available, acknowledge and record holds |
+
+## Run locally
+
+Tested on Windows with Node.js 20.15.1, npm 10.9.2, MongoDB Community 8.0.0 and Chrome. Install Node.js with npm and MongoDB Server. Make sure `node`, `npm` and `mongod` are on PATH. Chrome is only required for the automated browser tests. Use three PowerShell terminals starting in the repository folder. On other platforms use `npm` in place of `npm.cmd`.
+
+### 1. Start a local MongoDB replica set
 
 ```powershell
 Set-Location backend
 if (!(Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
 npm.cmd ci
-node fixtures/verify.cjs
 npm.cmd run db
 ```
 
-Wait for “RecallChain replica set ready”. Keep this terminal running. The helper checks that port 27181 is free, starts a loopback-only `mongod` in `backend/.local/mongo`, initializes `rcLocal` only if needed, and waits for a writable primary. Ctrl+C stops it. The files persist. The helper never connects to the usual standalone service on port 27017.
+Wait for **RecallChain replica set ready**. The [helper](backend/scripts/replica.js) uses loopback port 27181, initializes a single-node `rcLocal` replica set and waits for a writable primary. Data persists in `backend/.local/mongo`. Keep the terminal open. An existing standalone MongoDB service on 27017 can continue running.
 
-### 2. Seed once and start the API
+### 2. Start the API
 
 ```powershell
 Set-Location backend
-npm.cmd run seed:demo
 npm.cmd start
 ```
 
-**This workspace already has a seeded local demo.** Skip the seed command on subsequent runs. A fresh checkout needs the initial seed. The seed refuses a database with any existing collection and never runs during normal startup. The API requires a seeded database. For automatic API restarts during editing use `npm.cmd run dev`.
+Wait for **RecallChain API ready**. No seed command is needed. Use `npm.cmd run dev` for automatic restarts during development.
 
-### 3. Start the web app
+If you still have an older local `.env` from a seeded drill, use `node --env-file=.env.example src/server.js` in `backend` to run the default local configuration without overwriting your file. Use the same database on later starts to find your registered accounts.
+
+### 3. Start the React client
 
 ```powershell
 Set-Location frontend
@@ -41,117 +54,194 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open [RecallChain on 127.0.0.1](http://127.0.0.1:5173). Use this exact origin. Vite proxies `/api` and `/socket.io` to the local API on port 4100. For the built version run `npm.cmd run build` then `npm.cmd run preview` with the development server stopped.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Use this exact origin for the cookie, API and live connection. To try the production build locally, stop the frontend development server, then run `npm.cmd run build` and `npm.cmd run preview` in `frontend`.
 
-Each app owns its own manifest, lockfile, dependencies, scripts and ignored `.env`. There is no root installation. The client uses relative URLs. Only the Vite server needs `API_TARGET` and `WEB_PORT`. `MONGO_URI`, `DB_NAME`, `WEB_ORIGIN`, `PORT` and `DEMO_LOGIN` belong to the backend. If you change the web port, match the exact backend origin, including scheme and host. The scripts call local Node entry points so paths containing an ampersand work on Windows.
+On later starts, run just the database, API and frontend start commands. Stop the clients and API before stopping the database with Ctrl+C.
 
-**Existing replica set.** Skip `npm.cmd run db` and configure `MONGO_URI` privately in `backend/.env` with a replica-set connection string including the replica set name. Select a dedicated fresh `DB_NAME` explicitly. The database name setting takes precedence over any URI database. The connection needs a writable primary and permissions to create collections and indexes and run transactions. Standalone MongoDB is insufficient. Use a local disposable environment for these demo accounts. Never point the demo at live business data.
+### Configuration
 
-### Fresh drills and empty setup
+Each app owns its manifest, lockfile, dependencies, environment and scripts. No root install is required. The Vite server uses `WEB_PORT` and `API_TARGET` for the browser origin and reverse proxy. The browser calls relative `/api` and `/socket.io` paths. Keep all database settings in the ignored `backend/.env`.
 
-In the second terminal stop the API first. The example below selects another dedicated database for this PowerShell session. Pick a new suffix on each run.
+| Backend setting | Purpose |
+| --- | --- |
+| `MONGO_URI` | Connection to a writable replica set. The example points at the local helper. |
+| `DB_NAME` | Account and session database, default `recallchain`. Use 1–35 letters, digits, underscores or dashes. |
+| `PORT` and `WEB_ORIGIN` | API port 4100 and the exact trusted browser origin. Change both apps together if moving ports. |
+| `DEMO_LOGIN` | Disabled by default. Enables access to fictional sites only when a demo database has been seeded. |
+
+For an existing replica set, skip step 1's `run db` command and set the connection privately. The database user needs permission to run transactions and create databases, collections and indexes for `DB_NAME` and its generated network databases. A standalone server cannot run these transactions. If a port is occupied, stop the other instance or update matching settings. A 403 on sign-in usually means the browser origin differs from `WEB_ORIGIN`.
+
+## Create a network
+
+1. The manufacturer selects **Create account**, enters a site name, city, work email and a password of at least 12 characters. Registration signs the user in and opens **Partner network**.
+2. Select **Invite partner**, enter the partner's email and assign supplier, warehouse or retailer. Copy the one-time code and share it privately. The app displays it once. It does not send email. Codes expire in 24 hours. Revoking an invitation or issuing a replacement invalidates the previous code.
+3. The partner opens **Join a network** on the sign-in screen and enters the invited email, code, site details and a new password. The role comes from the invitation. The site appears in the manufacturer's list automatically.
+4. Add at least one site of each partner role to run a complete transfer. Use a distinct email for each account. Use separate browser profiles for simultaneous roles because tabs in the same profile share a session. For sequential testing, sign out and sign back in as each participant.
+
+![A manufacturer with three newly registered partners](frontend/checks/screenshots/partners.png)
+
+### Walk a new lot through the network
+
+The codes below are examples to enter. Any unused business codes work. Quantities are integer grams for ingredients and integer bars for finished stock.
+
+| Step | In the app | Expected result |
+| --- | --- | --- |
+| Supplier | In Inventory, register `SEED-X` with 400 g of seeds | The factory can see the incoming lot |
+| Manufacturer | Receive it. Create `FRESH-12`, SKU `PLAIN`, 12 bars, using 150 g | 250 g remain, 12 bars are available |
+| Manufacturer | Dispatch 12 bars to the warehouse | 12 are in transit |
+| Warehouse | Receive in Transfers and dispatch 12 to the retailer from Inventory | The retailer sees an incoming shipment |
+| Retailer | Receive it and record a sale of 2 | 10 remain, and Receipts shows a new receipt code |
+| Supplier | Report a concern for `SEED-X` | A pending notice reaches Recall center |
+| Manufacturer | Review the preview and confirm the recall | 12 affected, 10 on site, 2 sold. New sales of that batch are blocked |
+| Retailer | Acknowledge and record a hold of 10 after isolating them | The factory sees 10 of 10 held, including after refresh |
+
+Use **Trace explorer** to search a lot or batch. Retailers can also open a receipt from their own site. The diagram and table show ingredient usage and movement quantities. Deliveries before the sale are possible sources because individual bars are not serialized. The `BILL-` prefix is reserved for receipts. Lot and batch codes are unique within a network.
+
+## Two-minute demo
+
+For a fast demonstration with existing history, use the optional fictional dataset. This is separate from the regular signup workflow. Stop the API and use a **fresh** database name in its terminal. Leave the database and frontend running.
 
 ```powershell
-$env:DB_NAME = 'recallchain_accounts_round1'
-npm.cmd run seed:accounts
+Set-Location backend  # Omit when already in backend
+node fixtures/verify.cjs
+$env:DEMO_LOGIN = 'true'
+$env:DB_NAME = 'recallchain_demo_round1'
+npm.cmd run seed:demo
 npm.cmd start
 ```
 
-For another copy of the fixture drill select `recallchain_demo_round2` and run `npm.cmd run seed:demo`. Names must start with `recallchain_demo` or `recallchain_accounts` to match the seed command, optionally followed by underscore-separated lowercase letters and digits. To return to the default demo, restart the API in a new terminal. Sign in again after switching databases.
+Select **Try fictional demo** from sign-in. Choose a site, then **Sign in**. Names for the seed must start with `recallchain_demo` or `recallchain_accounts` for the corresponding command, with optional lowercase alphanumeric suffixes separated by underscores. The seed refuses an occupied database. Use a new suffix for a fresh drill. Restart the API in a new terminal to return to the regular settings. Never enable fictional sign-in on a public service.
 
-## Demo accounts
+| Time | What to show |
+| --- | --- |
+| 0–30 seconds | Open Demo Bar Works (FAC) and Kothrud Store (S1) in separate profiles. Check both say **Live**. At FAC open DEMO-01 for SUN-01. PB-101 and PB-102 used this lot. PB-103 uses SUN-02, even though it shares SKU CHOCO and oats with PB-101. |
+| 30–55 seconds | Show 1,600 affected bars = 1,000 on site + 100 in transit + 500 sold. Of those sold, 350 have 93 distinct references and 150 are anonymous. Export the preview, then confirm in the dialog. |
+| 55–85 seconds | Watch the alert arrive at S1. Acknowledge it. PB-101 and PB-102 are blocked. Sell one PB-103 and see 140 become 139. SH-015 is flagged for interception at S2. S4 receives no task. |
+| 85–120 seconds | Record 250 PB-101 and 150 PB-102 held at S1. FAC shows 400 held of 1,000, 600 outstanding, 100 in transit and 500 sold. Export the confirmed report and reload both windows. |
 
-Choose the site on the sign-in screen. The local demo password fills automatically. These nine fictional users are public training identities. The local-only convention is `drill-` followed by the site code. Never reuse these passwords. The seed requires `DEMO_LOGIN=true`. Turning off the selector alone does not disable previously seeded accounts.
+The supplied movements give Kothrud 400 − 150 = **250** PB-101 and 200 − 50 = **150** PB-102. The original suggested 300/100 split would overdraw PB-101 by 50. The other affected on-site quantities are 100 at each warehouse, 100 at Chinchwad and 300 at Dadar. At Chinchwad (S2), trace `BILL-0001` to PB-101, SUN-01 and OAT-01. Only SUN-01 has a notice.
 
-| Site codes | Role | What to do |
-| --- | --- | --- |
-| SUP-1 Demo Seed Mill, SUP-2 Demo Oat Mill | Supplier | Register ingredient lots in grams, check receipt and report concerns on your own lots. |
-| FAC Demo Bar Works | Manufacturer | Receive ingredients, create batches, dispatch to warehouses, review notices, confirm recalls and monitor holds. |
-| W1 West Hub, W2 Harbour Hub | Warehouse | Receive inbound transfers, dispatch to retailers, intercept flagged stock and record holds. |
-| S1 Kothrud, S2 Chinchwad, S3 Dadar, S4 Thane | Retailer | Receive, sell by batch, search local receipts, acknowledge alerts and confirm isolated quantities. |
+For just the nine fictional accounts and no operations, use `recallchain_accounts_round1` with `npm.cmd run seed:accounts`. The [fixture adapter](backend/scripts/import.js) consumes [seven synthetic arrays](backend/fixtures/json), converts kilograms to grams once, preserves the business codes and replays 15 shipments and 313 receipts. Normal signup never uses these fixtures.
 
-### Two-minute walkthrough
+## Architecture
 
-1. **0–30 seconds.** Open FAC in a normal window and S1 in a private window or separate browser profile. Tabs in the same profile share cookies. Check both show **Live**. In Recall center review DEMO-01 for SUN-01. PB-101 and PB-102 contain this lot. PB-103 uses SUN-02, despite sharing CHOCO with PB-101 and oats with both batches.
-2. **30–55 seconds.** Explain 1,600 affected bars. The preview reconciles 1,000 on site, 100 in transit and 500 sold. Of those sold, 350 have 93 distinct pseudonymous references and 150 are anonymous. Preview changes no stock. Confirm in the dialog.
-3. **55–85 seconds.** Watch S1 receive its alert without refreshing. Acknowledge it. PB-101 and PB-102 show disabled actions. The browser test also tries a direct PB-101 sale and checks HTTP 409. Sell one PB-103 and see 140 become 139. SH-015 remains in transit for interception at S2. S4 receives no task.
-4. **85–120 seconds.** Record the two full Kothrud holds. Check FAC shows 400 held of 1,000, 600 outstanding, 100 in transit and 500 sold. Inspect Activity, then refresh both sessions. At S2, trace BILL-0001 to PB-101, SUN-01 and OAT-01. Only SUN-01 has a notice.
-
-**Fixture correction.** S1 received 400 PB-101 and sold 150, leaving **250**. It received 200 PB-102 and sold 50, leaving **150**. The prompt's 300 and 100 split would exceed PB-101 on hand by 50. The app uses the supplied movements and enforces the 250 and 150 limits. Initial affected balances by site are FAC 0, W1 100, W2 100, S1 400, S2 100, S3 300 and S4 0.
-
-### Run your own lot through the network
-
-With the accounts-only setup, register SEED-X with 400 g at SUP-1. At FAC receive it and create FRESH-12, SKU PLAIN, 12 bars, using 150 g. For a blended recipe enter grams for each input and leave unused lots blank. Dispatch all 12 to W1. At W1 receive in Transfers, then dispatch 12 to S1 from Inventory. At S1 receive and sell two. Report a concern on SEED-X from SUP-1 and confirm at FAC. Expect 10 on site and two sold.
-
-## How it works
+| Layer | Implementation |
+| --- | --- |
+| Frontend | React 19, Vite, JavaScript, CSS, Lucide, Socket.IO client |
+| Backend | Node.js, Express 5, Zod request schemas, Socket.IO |
+| Persistence | MongoDB replica set and Mongoose transactions |
+| Verification | Node test runner, Playwright Core with Chrome, ESLint |
 
 ```mermaid
 flowchart LR
-  UI[React + Vite] -->|HTTP cookie and JSON| API[Express + Zod]
-  API -->|role and site checks| Ops[Operations and queries]
-  Ops --> Calc[Pure impact calculator]
-  Ops -->|Mongoose transactions| DB[(MongoDB replica set)]
-  Ops -->|after commit| Rooms[Socket.IO site rooms]
-  Rooms -->|changed ID| UI
+  UI[React client] -->|HTTP and session cookie| API[Express and Zod]
+  API -->|Account and invitation checks| Auth[(Identity database)]
+  API -->|Server-selected network| Ops[Operations and queries]
+  Ops --> Calc[Impact calculator]
+  Ops -->|Transactions| DB[(Network database)]
+  Ops -->|After commit| Rooms[Socket.IO site rooms]
+  Rooms -->|Refresh signal| UI
 ```
 
-- [React screens](frontend/src/main.jsx) share navigation and fetch scoped state. [Operations](frontend/src/Operations.jsx) handles data entry, [Review](frontend/src/Review.jsx) compares saved scope with live holds, and [Trace](frontend/src/Trace.jsx) shows stages and a table. Incoming IDs trigger refetches on change and reconnect. Focus and manual refresh give additional recovery paths.
-- [HTTP and sockets](backend/src/app.js) use the same [session lookup](backend/src/auth.js). Login uses salted scrypt hashes. A random token lives in an HTTP-only, SameSite=Strict cookie with an eight-hour lifetime. Only its digest is stored. HTTPS enables the Secure flag. Mutations and socket upgrades require the configured origin. The server assigns rooms from authenticated site IDs. Actors and roles never come from mutation payloads.
-- [Validation](backend/src/validation.js) defines strict role-specific commands. [Queries](backend/src/queries.js) restrict transfer history to participants outside the factory, restrict receipts and store actions to their owner, and give FAC aggregate sales. Supplier traces show only their own inputs. The trace diagram groups possible delivery sources by stage. No individual bar is serialized.
-- [Models](backend/src/models.js) use stable string codes. An Account belongs to a Site. A Lot belongs to its supplier and records factory receipt. A Batch embeds input links with lot codes and grams, plus per-site stock and held counters. Shipments point from sender to recipient and Sales point to the seller and batch. A Notice identifies one lot. A Recall uses the notice ID and freezes affected batches, assigned sites and the impact snapshot. Action rows retain acknowledgments and physical hold increments. Operations store retry receipts. Lookup indexes cover lot inputs, movements, batch recalls, site actions and session expiry.
-- [Import](backend/scripts/import.js) verifies and adapts the seven supplied synthetic arrays. The self-contained copy in `backend/fixtures` keeps the API install independent of `RecallChain-Starter`. Originals and both prompt copies are preserved. The adapter maps factory to manufacturer, converts kilograms to integer grams, applies historical receipts and replays 15 shipments and 313 receipts against three batches. No customer names or contact details are needed.
+- [Client](frontend/src/main.jsx) handles navigation and scoped data. [Partner management](frontend/src/Partners.jsx), [operations](frontend/src/Operations.jsx), [review](frontend/src/Review.jsx) and [trace](frontend/src/Trace.jsx) use the same [API client](frontend/src/api.js).
+- [Registration](backend/src/enrollment.js) stores accounts, invitations and sessions in the identity database. New manufacturers receive separate [network databases](backend/src/workspace.js) on the same replica set and connection pool. Partner registration consumes an invitation and creates the site and account in a transaction. The session selects the network. Business queries never accept a client-supplied database name.
+- [Authentication](backend/src/auth.js) uses salted scrypt password hashes and random eight-hour sessions. The browser receives an HttpOnly, SameSite=Strict cookie with Secure enabled for HTTPS. Session and invitation tokens are stored as digests. Signing in replaces the previous browser session. Logout, replacement and expiry revoke the corresponding live connection.
+- [Data model](backend/src/models.js) links each supplier lot to its factory receipt. A batch stores the input lots and grams, with stock and held quantities per site. A shipment records sender, destination and receipt. A sale records the retailer and batch. A notice identifies one suspect lot. The confirmed recall freezes its affected batches, sites and quantities. Acknowledgments and holds are separate actions.
+- [Scoped queries](backend/src/queries.js) limit suppliers to their ingredients, retailers to their receipts and partners to transfers involving their own site. The factory sees aggregate sales. Use pseudonymous customer references only.
 
-### One confirmation, end to end
+### Following one confirmation
 
-React sends `POST /api/actions/confirm` with the notice ID and an `Idempotency-Key` UUID. Express checks origin, session, manufacturer role and body. [The operation handler](backend/src/operations.js) starts a transaction. [Review logic](backend/src/review.js) recomputes impact from a fresh snapshot. [The calculator](backend/src/domain.js) follows only direct input edges, counts each matching batch once and reconciles its units. Confirmation writes the lot gate, batch gates, transit flags, notice timestamp and immutable snapshot together. An overlapping recall returns 409 and identifies the existing recall. After commit the server emits only a changed ID to authorized rooms. Stores fetch their tasks again. The snapshot stays fixed while site actions accumulate.
+1. React posts the notice ID and an `Idempotency-Key` UUID to `/api/actions/confirm`. [Express](backend/src/app.js) checks origin, session, role and [input](backend/src/validation.js).
+2. [Operations](backend/src/operations.js) starts a transaction. [Review](backend/src/review.js) reloads current movements. The [calculator](backend/src/domain.js) follows direct lot inputs, counts each affected batch once and checks balances by site and batch. A shared SKU or warehouse cannot spread a recall.
+3. MongoDB commits the ingredient and batch blocks, interception flags, confirmation timestamp, operation receipt and frozen snapshot together. An overlapping confirmation returns 409 with the existing recall ID.
+4. Socket.IO sends a small change notification to authorized rooms. Clients fetch fresh state on connection, on changes and after reconnect. If a refresh fails, the last view is marked **Stale** and open forms block submission until a retry succeeds.
 
 ### Stock and concurrency
 
-For one batch and site, on hand equals local production plus received transfers minus outgoing dispatches and sales. A dispatch leaves stock immediately. A delivery adds it at the recipient once. Flagged shipments stay in transit and cannot be received normally. Across the network, on hand plus in transit plus sold equals production. A recall makes available units zero. Held quantities remain part of blocked on-hand stock. Acknowledgment changes neither balance.
+For each site and batch, **on hand = production + received − dispatched − sold**. A dispatched transfer is counted once in transit until receipt. A flagged transfer stays in transit for interception. Across the network, on hand + in transit + sold equals production. Held stock is a subset of on-hand stock. Acknowledgment has no effect on quantities.
 
-Every production transaction conditionally debits received, unrecalled lots. Every sale, dispatch and receipt writes the same batch document as confirmation. MongoDB write conflicts force transaction retries against current state. A conditional decrement requires enough stock and no recall. The final unit can be sold only once. A hold checks remaining on-hand units in the same write as the increment. Stable operation keys replay identical successful requests and reject changed payloads. Each new partial physical hold is an intentional new operation. Unique notice and acknowledgment IDs and receipt state prevent double counting.
+Production conditionally deducts grams from received, unrecalled lots. A second worker consuming an ingredient leaves the original draft visible for correction. Sales, dispatches, receipts, holds and confirmation update the same batch record. Conditional updates and transaction retries prevent overspending and stale sales. Retrying the same successful operation key and payload returns its original result. Changing the payload with a used key returns 409.
 
-### HTTP surface
+### API overview
+
+All POST requests require the configured Origin. Authenticated operations use the session cookie.
 
 | Method and path | Purpose |
 | --- | --- |
-| GET `/api/demo`, POST `/api/login`, POST `/api/logout` | Demo site list, sign-in and session removal |
-| GET `/api/state` | Scoped dashboard and local tasks |
-| GET `/api/reviews/:id` | Manufacturer preview or frozen confirmation plus actions |
-| GET `/api/trace/:id` | Lot, batch or local receipt with possible sources |
-| POST `/api/actions/:type` | `lot`, `receiveLot`, `notice`, `produce`, `dispatch`, `receive`, `sale`, `confirm`, `acknowledge`, `hold` |
+| POST `/api/register` | Create a manufacturer with `email`, `password`, `name` and `city`, or include `invite` to join a network |
+| POST `/api/login`, `/api/logout` | Sign in with email as `account` and a password, or end the session |
+| GET `/api/state` | Site dashboard, inventory, movements and tasks |
+| GET or POST `/api/invitations` | List pending invitations or issue one for an email and partner role |
+| POST `/api/invitations/:id/revoke` | Invalidate a pending invitation in this network |
+| GET `/api/reviews/:id` | Factory preview or confirmation with live actions |
+| GET `/api/reviews/:id/report.csv` | Download a manufacturer report |
+| GET `/api/trace/:id` | Follow a lot, batch or local receipt |
+| POST `/api/actions/:type` | `lot`, `receiveLot`, `produce`, `dispatch`, `receive`, `sale`, `notice`, `confirm`, `acknowledge`, `hold`. Requires an `Idempotency-Key` UUID |
+| GET `/api/demo`, POST `/api/demo-login` | List fictional sites or access a fictional site when explicitly enabled |
 
-JSON errors include an `error` message. Invalid requests return 400, unauthenticated calls 401, forbidden actions 403, unknown or out-of-scope resources 404 and conflicting operations 409. Unknown trace codes show “No matching record”.
+Errors use a JSON `error` message. Common responses include 400 for invalid input, 401 for expired or missing authentication, 403 for forbidden actions, 404 for unknown or inaccessible records, 409 for conflicts and 429 for rate limiting.
+
+**CSV reports.** Use the `Total` row or sum the detail rows separately. Preview hold fields are blank. Confirmation quantities stay fixed while held, outstanding and acknowledgment fields reflect the download time. Older snapshots without a per-batch sales split use `Site total` rows. [The exporter](backend/src/report.js) rejects inconsistent quantities and excludes customer references and receipt numbers.
 
 ## Verification
 
-| Check | Observed result |
-| --- | --- |
-| Starter and backend `node fixtures/verify.cjs` | Both passed with 1,600 affected and 93 distinct references |
-| Independent `npm.cmd ci` and `npm.cmd run lint` | Both apps passed from clean copies using example environments |
-| `backend` → `npm.cmd test` | 5 tests passed, 0 failed. Two calculator tests and three real MongoDB integration tests |
-| `frontend` → `npm.cmd run build` | Production build passed |
-| Chrome demo | Live alert, API block, same-SKU sale, holds, reload, mobile inventory, S2 trace and activity passed |
-| Chrome accounts-only | Clean four-role form workflow passed with 10 on site and 2 sold |
-| Running development app | Signed in at FAC, verified Live and the pending 1,600-bar preview, signed out |
+Both applications installed independently from their lockfiles in a clean copy. Startup with example settings, registration, sign-out, sign-in and an empty inventory were verified in Chrome.
 
-The integration suite starts an isolated temporary replica on a free port and uses separate test databases. It covers unauthorized access, wrong roles, invalid quantities, retries, receipt ownership, insufficient ingredients, overlap, interception, reconnect, competing sales and a confirmation racing a sale. It cleans up only its own temporary files. Keep `mongod` on PATH. The pinned ESLint 9 line emits an upstream support warning on installation.
+```powershell
+# In backend
+npm.cmd run lint
+npm.cmd test
+```
 
-For browser checks, build the frontend first. In `backend` start `npm.cmd run browser:api -- demo`. Wait for readiness, then run `npm.cmd run test:browser -- demo` in `frontend`. Repeat with `accounts` in both terminals. The test API creates a disposable replica and seeds only its own test database. It stops after logout or ten minutes. Chrome runs headless using Playwright Core, the built Vite preview on 5181, and the local test API on 4113 for demo or 4112 for accounts. The demo test refreshes the PNGs in `frontend/checks/screenshots`. Use a fresh test API for each run.
+```powershell
+# In frontend
+npm.cmd run lint
+npm.cmd run build
+```
 
-## Boundaries and trade-offs
+Both lint runs and the production build passed. The backend suite passed **23 tests, 0 failures** across four impact calculations, thirteen MongoDB integration tests and six CSV tests. Coverage includes invitation expiry and concurrent redemption, isolated networks reusing codes, cross-site access, competing sales, competing code reservations, receipt races, duplicate retries and confirmation against stale previews. Tests use disposable replica sets.
 
-This is a local training application for one trusted network, one factory, one site per account, one-stage recipes and whole units. The loopback replica has no database authentication or redundancy. The built-in accounts are intentionally public demo identities. Production use requires separate credential provisioning, TLS, authenticated database access, backups, monitoring and a deployment-specific security review. The dashboard reads scoped history in full. Large histories would need pagination and server-side summaries. Per-batch updates favor simple consistency over maximum parallelism. One server delivers best-effort live events, with persisted tasks recovering missed messages. There is no disposal, return, recall closure, contamination detection, consumer messaging or regulatory certification.
+For each browser check, start the API in the backend terminal. Wait for **Browser test API ready** and run the frontend command in a second terminal. Finish one row before starting another.
 
-## Code0 evidence — pending
-
-This implementation and its checks ran outside the Code0 VS Code extension. **Zero verified Code0 activities.** The following are proposed follow-ups only. Personal review and independent verification remain pending.
-
-| Proposed objective for Code0 | Files to inspect | Independent check to perform |
+| Backend | Frontend | Observed result |
 | --- | --- | --- |
-| Explain why shared oats cannot pull PB-103 into SUN-01 | `backend/src/domain.js`, `backend/test/impact.test.js` | Rerun the union test and inspect the exclusion in FAC preview |
-| Audit access to another store's receipts and actions | `backend/src/queries.js`, `backend/src/app.js` | Compare BILL-0001 at S1 and S2 and review room assignment |
-| Reproduce a duplicate partial hold and an over-limit hold | `backend/src/operations.js`, `backend/test/integration.test.js` | Retry one UUID, inspect progress, then attempt 126 after 125 of 250 |
-| Review reconnect recovery after a missed recall | `frontend/src/main.jsx`, `backend/test/integration.test.js` | Disconnect S2 before confirmation, reconnect and inspect SH-015 |
+| `npm.cmd run browser:api -- register` | `npm.cmd run test:browser -- register` | Passed from zero records. Four accounts, sign-in, invitations, dispatch, sale, recall and 10 held after reload |
+| `npm.cmd run browser:api -- accounts` | `npm.cmd run test:browser -- accounts` | Passed. Competing production preserved the draft and the corrected recipe led to 10 on site and 2 sold |
+| `npm.cmd run browser:api -- demo` | `npm.cmd run test:browser -- demo` | Passed. Live alert, 503 retry, offline recovery, blocked sale, 139 unaffected bars left, 400 held, export, mobile layout and trace |
 
-Before submission, use Code0 for 3–5 genuine activities. For each, record the actual objective, assistance, accepted or changed suggestions, affected files, independent verification and observed outcome here. Review the screenshots and rehearse the walkthrough personally. Check the staged files exclude local databases, dependencies, builds and private environment files before creating any public repository.
+The test API uses port 4114, 4112 or 4113 respectively. Playwright runs installed Chrome against the built Vite preview on port 5181. Each run needs a new test API, which stops after completion or ten minutes. Screenshots go to `frontend/.local/checks` by default. Append `--screenshots` to the registration and demo frontend commands to update the published images.
+
+## Known limitations
+
+- Each account represents one site in one network. Invitations are delivered manually. Email ownership verification, password recovery and user offboarding are outside the current scope.
+- Each network has a single manufacturer and a one-stage recipe. Holds and interceptions are operational records. The app does not perform safety certification, notify consumers, track disposal or close a recall.
+- The default setup runs on loopback. A public deployment needs HTTPS, private database access, backups, registration controls and application monitoring. The in-memory rate limiter and Socket.IO rooms assume one API process. The database-per-network design is intended for small deployments.
+- Inventory and history are fetched as a site snapshot. Large histories need pagination. The current ESLint 9 toolchain reports an upstream support warning during installation.
+
+## Code0 development activities
+
+The initial implementation used Codex. During the following three changes, Codex operated the existing [Code0 VS Code extension](https://marketplace.visualstudio.com/items?itemName=frigga.code0) conversation to request design and debugging advice. Codex applied the changes and ran the checks separately. The later account, invitation and network isolation work used Codex alone. The results below are automated checks. Personal verification by the applicant is pending.
+
+### 1. Recover a sale form after a failed refresh
+
+**Question.** How can a browser test reproduce a 503 while a retailer has a sale open and the factory confirms a recall?
+
+**Code0's input and decision.** Code0 suggested intercepting requests with Playwright and checking the stale indicator, disabled action and restored state. The final test intercepts only the store's `/api/state` request. It waits for observable UI changes and a successful retry response, avoiding timing guesses and keeping the real factory event.
+
+**Check and outcome.** In the Chrome demo, S1 kept the two-bar draft through the 503. After **Retry refresh** the store saw DEMO-01 and the sale stayed blocked. A direct sale request returned 409. [d62e1db](https://github.com/Dgpatil98600/Supply-Chain-Product-Recall---Traceability/commit/d62e1dbc9c29f892f311880ca378863f776ae0a8) changes `frontend/src/api.js`, `frontend/src/Operations.jsx` and `frontend/checks/browser.mjs`.
+
+### 2. Reconcile physical holds in CSV reports
+
+**Question.** How can a report prevent unmatched hold actions from changing the total without appearing in a site row?
+
+**Code0's input and decision.** Code0 proposed matching holds to confirmed site and batch pairs, accumulating quantities and comparing detail with the total. Its suggested stock equation counted holds twice. The implementation treats holds as part of on-hand stock and checks each batch limit even when older reports only display site totals.
+
+**Check and outcome.** The new tests reproduced an unmatched hold and an over-limit legacy hold. All six report tests now pass. Two increments totaling 250 at Kothrud are valid for PB-101, 251 is rejected, and acknowledgment adds zero bars. [d72090c](https://github.com/Dgpatil98600/Supply-Chain-Product-Recall---Traceability/commit/d72090ce9cc92930141a91715abcb2ac2563e73b) changes `backend/src/report.js` and `backend/test/report.test.js`.
+
+### 3. Keep every selected ingredient visible during production
+
+**Question.** What happens if another batch consumes a selected ingredient while a factory worker edits a recipe?
+
+**Code0's input and decision.** Code0 suggested tracking quantities locally, checking them against current balances and blocking submission on depletion. The form keeps depleted rows visible and stores the draft in memory for the lifetime of the dialog. The test uses an actual competing `produce` request because receiving a lot cannot consume its stock.
+
+**Check and outcome.** In the original Chrome workflow, the oats field disappeared. With the fix, the draft kept 50 g of oats and 150 g of seeds and blocked submission. After the worker explicitly cleared the oats, the request contained exactly the 150 g seed input. The four-role drill proceeded to 10 bars on site and 2 sold. [a8210b8](https://github.com/Dgpatil98600/Supply-Chain-Product-Recall---Traceability/commit/a8210b820ec625fb0a08e7390d4e5d605725baf5) changes `frontend/src/Operations.jsx` and `frontend/checks/browser.mjs`.

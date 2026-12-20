@@ -1,13 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { atomic } from './database.js'
-import { digest } from './auth.js'
+import { digest } from './passwords.js'
 import { ensure, FACTORY, roles } from './domain.js'
-import { Action, Batch, Lot, Notice, Operation, Recall, Sale, Shipment, Site } from './models.js'
 import { confirm } from './review.js'
 
 const newCode = (prefix) => prefix + '-' + randomUUID().slice(0, 8).toUpperCase()
 const requireRow = (row) => ensure(row, 'No matching record', 404)
-async function move(batchId, site, delta, session) {
+async function move(Batch, batchId, site, delta, session) {
   const field = 'stock.' + site
   const where = { _id: batchId, recallId: null }
   if (delta < 0) where[field] = { $gte: -delta }
@@ -20,7 +19,8 @@ async function move(batchId, site, delta, session) {
   }
 }
 
-async function apply(type, body, site, session) {
+async function apply(type, body, site, session, store) {
+  const { Action, Batch, Lot, Notice, Recall, Sale, Shipment, Site } = store
   const { id, batchId, lotId, toId, units } = body
   const actor = site._id
   const save = async (Model, key, fields, targets = []) => {
@@ -76,7 +76,7 @@ async function apply(type, body, site, session) {
     case 'dispatch': {
       const role = actor === FACTORY ? roles.depot : roles.store
       ensure(await Site.exists({ _id: toId, role }).session(session), 'Choose a valid recipient.', 403)
-      await move(batchId, actor, -units, session)
+      await move(Batch, batchId, actor, -units, session)
       return save(Shipment, newCode('SH'), body, [toId, FACTORY])
     }
     case 'receive': {
@@ -84,16 +84,16 @@ async function apply(type, body, site, session) {
       requireRow(row)
       ensure(!row.receivedAt, 'Shipment already received.')
       ensure(!row.intercept, 'Intercept this shipment. Receipt blocked.')
-      await move(row.batchId, actor, row.units, session)
+      await move(Batch, row.batchId, actor, row.units, session)
       row.receivedAt = new Date()
       await row.save({ session })
       return { id, targets: [row.actor, FACTORY] }
     }
     case 'sale':
-      await move(batchId, actor, -units, session)
+      await move(Batch, batchId, actor, -units, session)
       return save(Sale, newCode('BILL'), body, [FACTORY])
     case 'confirm':
-      return confirm(id, session)
+      return confirm(id, session, store)
     case 'acknowledge':
     case 'hold': {
       const recall = await Recall.findOne({ _id: id, sites: actor }).session(session).lean()
@@ -119,7 +119,8 @@ async function apply(type, body, site, session) {
 
 // The operation receipt commits together with the movement. The same key can only
 // replay an identical request by the same account, including after a lost response.
-export async function execute(type, body, site, key) {
+export async function execute(type, body, site, key, store) {
+  const { Operation } = store
   const _id = site._id + ':' + key
   const fingerprint = digest(JSON.stringify([type, body]))
   const replay = (op) => {
@@ -130,8 +131,17 @@ export async function execute(type, body, site, key) {
     return await atomic(async (session) => {
       const previous = await Operation.findById(_id).session(session).lean()
       if (previous) return replay(previous)
-      await Operation.create([{ _id, actor: site._id, digest: fingerprint }], { session })
-      const result = await apply(type, body, site, session)
+      const record = { _id, actor: site._id, digest: fingerprint }
+      if (type === 'produce' || type === 'lot') {
+        // Imported and older records can predate the unique operation index.
+        const other = type === 'produce' ? store.Lot : store.Batch
+        ensure(!body.id.startsWith('BILL-'), 'BILL- is reserved for receipts.', 400)
+        ensure(!(await other.exists({ _id: body.id }).session(session)),
+          'This trace code already identifies another lot or batch.')
+        record.traceCode = body.id
+      }
+      await Operation.create([record], { session })
+      const result = await apply(type, body, site, session, store)
       await Operation.updateOne({ _id }, { result: { id: result.id } }, { session })
       return { ...result, targets: [...result.targets, site._id] }
     })

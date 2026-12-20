@@ -1,11 +1,11 @@
-import { Action, Batch, Lot, Notice, Recall, Sale, Shipment, Site } from './models.js'
 import { ensure, roles, unique } from './domain.js'
 
 function transferScope(site) {
   return site.role === roles.factory ? {} : { $or: [{ actor: site._id }, { toId: site._id }] }
 }
 
-export async function dashboard(site, session) {
+export async function dashboard(site, session, store) {
+  const { Action, Batch, Lot, Notice, Recall, Sale, Shipment, Site } = store
   const id = site._id
   const factory = site.role === roles.factory
   const supplier = site.role === roles.mill
@@ -52,7 +52,8 @@ export async function dashboard(site, session) {
 }
 
 // A receipt pins the batch only. Earlier deliveries are possible sources, not serial tracking.
-export async function trace(site, code, session) {
+export async function trace(site, code, session, store) {
+  const { Batch, Lot, Notice, Sale, Shipment } = store
   const supplier = site.role === roles.mill
   const factory = site.role === roles.factory
   const sale =

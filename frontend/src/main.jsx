@@ -18,6 +18,7 @@ import {
   Store,
   Warehouse,
   Sprout,
+  Users,
 } from 'lucide-react'
 import '@fontsource-variable/inter'
 import './style.css'
@@ -27,10 +28,12 @@ import Login from './Login'
 import Review from './Review'
 import { Inventory, Shipments, Receipts, ActionForm } from './Operations'
 import Trace from './Trace'
+import Partners from './Partners'
 
 const pages = {
   review: ['Recall center', ShieldAlert],
   inventory: ['Inventory', Boxes],
+  partners: ['Partner network', Users],
   transfers: ['Transfers', Truck],
   receipts: ['Receipts', ReceiptText],
   trace: ['Trace explorer', Route],
@@ -72,7 +75,8 @@ function Workspace({ state, refresh, revision, failed, syncing }) {
   const { site, notices } = state
   const factory = site.role === 'manufacturer'
   const supplier = site.role === 'supplier'
-  const [page, setPage] = useState(factory && notices.length ? 'review' : 'inventory')
+  const initialPage = factory && !state.demo && state.sites.length === 1 ? 'partners' : 'inventory'
+  const [page, setPage] = useState(factory && notices.length ? 'review' : initialPage)
   const [menu, toggle] = useState(false)
   const connection = useLiveUpdates(refresh, failed)
   const disconnected = connection !== 'Live'
@@ -87,6 +91,7 @@ function Workspace({ state, refresh, revision, failed, syncing }) {
   const SiteIcon = icons[site.role] || Building2
   const tabs = Object.keys(pages).filter((p) => {
     if (p === 'review') return factory
+    if (p === 'partners') return factory && !state.demo
     if (p === 'receipts') return site.role === 'retailer'
     if (p === 'transfers') return !supplier
     return true
@@ -163,10 +168,9 @@ function Workspace({ state, refresh, revision, failed, syncing }) {
           <span className="mobile siteName">
             {site.name} · {site.role}
           </span>
-          <span className="demoLabel">
-            <FlaskConical />
-            Fictional demo
-          </span>
+          {state.demo && (
+            <span className="demoLabel"><FlaskConical /> Fictional demo</span>
+          )}
           <span className={status === 'Live' ? 'status live' : 'status'} role="status">
             <i />
             {status}
@@ -202,6 +206,7 @@ function Workspace({ state, refresh, revision, failed, syncing }) {
           )}
           {page === 'review' && <Review {...props} />}
           {page === 'inventory' && <Inventory {...props} />}
+          {page === 'partners' && <Partners {...props} refresh={refresh} />}
           {page === 'transfers' && <Shipments {...props} />}
           {page === 'receipts' && <Receipts {...props} />}
           {page === 'trace' && <Trace {...props} initial={search} />}
@@ -244,7 +249,7 @@ function App() {
     )
   return (
     <Workspace
-      key={resource.data.site._id}
+      key={resource.data.viewId}
       state={resource.data}
       failed={!!resource.error}
       syncing={resource.syncing}

@@ -62,7 +62,7 @@ export default function Review({ state, revision, go, open }) {
   if (!resource.data) return <Pending resource={resource} />
   const { notice, lot, snapshot: x, sameSku, overlap, actions } = resource.data
   const active = !!notice.confirmedAt
-  const isolated = actions.reduce((sum, a) => sum + (a.units || 0), 0)
+  const isolated = actions.reduce((sum, a) => sum + (a.type === 'hold' ? a.units : 0), 0)
   const metrics = [
     [
       Boxes,
