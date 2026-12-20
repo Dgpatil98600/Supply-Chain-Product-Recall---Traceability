@@ -27,20 +27,58 @@ test('an unused lot has an explicit zero summary and no invented site or hold de
   assert.ok(rows[1].endsWith(',0,0,0,0,"","",""'))
 })
 
-test('historical reports preserve site totals where per-batch sales were never captured', () => {
+const hold = { type: 'hold', actor: 'S1', batchId: 'PB-101', units: 10 }
+
+function confirmedReport(actions = []) {
   const { lots, batches, shipments, sales } = adapt()
   const snapshot = calculateImpact(['SUN-01'], batches, shipments, sales, sites)
-  for (const site of snapshot.breakdown) {
-    site.items = site.items.map(({ batchId, units }) => ({ batchId, units }))
-  }
-  const report = impactReport({
+  return {
     notice: { _id: 'OLD', confirmedAt: new Date(0), reason: 'Archived' },
     lot: lots[0],
     sites,
     snapshot,
-    actions: [{ type: 'hold', actor: 'S1', batchId: 'PB-101', units: 10 }],
-  })
+    actions,
+  }
+}
+
+test('holds accumulate within on-hand stock, independently of acknowledgments', () => {
+  const report = impactReport(confirmedReport([
+    { type: 'acknowledge', actor: 'S1', at: new Date(0) },
+    hold,
+    { ...hold, units: 240 },
+  ]))
+  const lines = report.content.split('\r\n')
+  assert.ok(lines[1].endsWith(',1600,1000,100,500,250,750,""'))
+  assert.ok(lines.some((line) => line.endsWith(',250,0,150,250,0,"1970-01-01T00:00:00.000Z"')))
+})
+
+test('reports reject unmatched holds, invalid quantities and actions before confirmation', () => {
+  for (const change of [
+    { actor: 'UNKNOWN' }, { batchId: 'PB-103' }, { units: 0 },
+    { units: -1 }, { units: 1.5 }, { units: '2' }, { units: 241 },
+  ]) {
+    assert.throws(() => impactReport(confirmedReport([hold, { ...hold, ...change }])), { status: 500 })
+  }
+  const preview = confirmedReport([hold])
+  delete preview.notice.confirmedAt
+  assert.throws(() => impactReport(preview), { status: 500 })
+})
+
+test('inconsistent summary and site quantities prevent an export', () => {
+  const data = confirmedReport()
+  data.snapshot.sold += 1
+  assert.throws(() => impactReport(data), /totals do not match/)
+})
+
+test('historical reports preserve site totals and enforce the original per-batch limits', () => {
+  const data = confirmedReport([hold])
+  for (const site of data.snapshot.breakdown) {
+    site.items = site.items.map(({ batchId, units }) => ({ batchId, units }))
+  }
+  const report = impactReport(data)
   assert.ok(report.content.includes('"Site total"'))
   assert.ok(report.content.includes('"S1","Kothrud Store",600,400,0,200,10,390,""'))
   assert.ok(!report.content.includes('"Site batch"'))
+  data.actions.push({ ...hold, units: 241 })
+  assert.throws(() => impactReport(data), { status: 500 })
 })
