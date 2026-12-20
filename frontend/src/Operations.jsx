@@ -280,7 +280,31 @@ function Field({ name, label, max, numeric, ...props }) {
     </label>
   )
 }
-function Recipe({ lots }) {
+const availableGrams = (lot) => (lot?.receivedAt && !lot.recallId ? lot.remaining : 0)
+
+function useRecipeDraft(lots) {
+  // Keep the rows the operator started with, even if a live update consumes a lot.
+  const [draft, setDraft] = useState(() =>
+    lots.filter(availableGrams).map(({ _id, ingredient }) => ({ lotId: _id, ingredient, grams: '' })),
+  )
+  function change(lotId, grams) {
+    setDraft((rows) => rows.map((row) => (row.lotId === lotId ? { ...row, grams } : row)))
+  }
+  const stock = new Map(lots.map((lot) => [lot._id, availableGrams(lot)]))
+  const rows = draft.map((row) => ({ ...row, remaining: stock.get(row.lotId) ?? 0 }))
+  const selected = rows.filter((row) => row.grams !== '')
+  const inputs = selected.map(({ lotId, grams }) => ({ lotId, grams: Number(grams) }))
+  let reason = ''
+  for (const { lotId, grams, remaining } of selected) {
+    if (!remaining) reason = lotId + ' is unavailable. Clear its quantity to continue.'
+    else if (!Number.isSafeInteger(Number(grams)) || grams < 1 || grams > remaining)
+      reason = 'Enter a whole number from 1 to ' + num(remaining) + ' g for ' + lotId + '.'
+    if (reason) break
+  }
+  return { rows, inputs, reason, change }
+}
+
+function Recipe({ rows, change }) {
   return (
     <>
       <Field name="id" label="Batch code" />
@@ -290,18 +314,18 @@ function Recipe({ lots }) {
       <fieldset>
         <legend>Ingredient inputs · grams</legend>
         <small>Enter grams for each lot used. Leave others blank.</small>
-        {lots
-          .filter((l) => l.receivedAt && !l.recallId && l.remaining)
-          .map((l) => (
-            <Field
-              key={l._id}
-              name={'grams:' + l._id}
-              numeric
-              required={false}
-              max={l.remaining}
-              label={l._id + ' · ' + l.ingredient + ' (' + num(l.remaining) + ' g available)'}
-            />
-          ))}
+        {rows.map(({ lotId, ingredient, grams, remaining }) => (
+          <Field
+            key={lotId}
+            numeric
+            required={false}
+            max={remaining}
+            value={grams}
+            disabled={!remaining && !grams}
+            onChange={(e) => change(lotId, e.target.value)}
+            label={lotId + ' · ' + ingredient + ' (' + num(remaining) + ' g available)'}
+          />
+        ))}
       </fieldset>
     </>
   )
@@ -340,7 +364,8 @@ export function ActionForm({ state, form, status, refresh, cancel, done }) {
   const attempt = useRef({})
   const partner = state.site.role === 'manufacturer' ? 'warehouse' : 'retailer'
   const limit = type === 'hold' ? batch.units - batch.held : batch?.available
-  const reason = disabledReason(state, form, batch, status)
+  const recipe = useRecipeDraft(type === 'produce' ? state.lots : [])
+  const reason = disabledReason(state, form, batch, status) || recipe.reason
   const disabled = busy || !!reason || status === 'Syncing' || status === 'Connecting'
   async function submit(e) {
     e.preventDefault()
@@ -353,11 +378,7 @@ export function ActionForm({ state, form, status, refresh, cancel, done }) {
     if (body.grams) body.grams = Number(body.grams)
     if (!body.customerRef) delete body.customerRef
     if (type === 'produce') {
-      body.inputs = []
-      for (const key of Object.keys(body).filter((k) => k.startsWith('grams:'))) {
-        if (body[key]) body.inputs.push({ lotId: key.slice(6), grams: Number(body[key]) })
-        delete body[key]
-      }
+      body.inputs = recipe.inputs
       if (!body.inputs.length) return fail('Choose at least one ingredient quantity.')
     }
     const payload = JSON.stringify(body)
@@ -391,7 +412,7 @@ export function ActionForm({ state, form, status, refresh, cancel, done }) {
             <Field name="grams" label="Quantity in grams" numeric />
           </>
         )}
-        {type === 'produce' && <Recipe lots={state.lots} />}
+        {type === 'produce' && <Recipe rows={recipe.rows} change={recipe.change} />}
         {type === 'notice' && (
           <label>
             Reason for reporting {lotId}

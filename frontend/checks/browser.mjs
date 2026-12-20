@@ -146,25 +146,50 @@ async function accounts() {
   const fac = await login('FAC')
   const depot = await login('W1')
   const store = await login('S1')
-  await click(mill, 'Register lot')
-  await fill(mill, 'Lot code', 'SEED-X')
-  await fill(mill, 'Ingredient', 'Seeds')
-  await fill(mill, 'Quantity in grams', 400)
-  await submit(mill, 'Register lot')
-  await click(fac, 'Receive')
-  await submit(fac, 'Receive ingredient')
+  for (const [id, ingredient] of [['SEED-X', 'Seeds'], ['OAT-Y', 'Oats']]) {
+    await click(mill, 'Register lot')
+    await fill(mill, 'Lot code', id)
+    await fill(mill, 'Ingredient', ingredient)
+    await fill(mill, 'Quantity in grams', 400)
+    await submit(mill, 'Register lot')
+    await click(row(fac, id), 'Receive')
+    await submit(fac, 'Receive ingredient')
+    await row(fac, id).getByText('Received', { exact: true }).waitFor()
+  }
   await click(fac, 'Create batch')
   await fill(fac, 'Batch code', 'FRESH-12')
   await fill(fac, 'SKU', 'PLAIN')
   await fill(fac, 'Product name', 'Plain bar')
   await fill(fac, 'Bars produced', 12)
   await fill(fac, 'SEED-X', 150)
-  await submit(fac, 'Create batch')
+  await fill(fac, 'OAT-Y', 50)
+
+  // A second production request consumes a selected lot while the form is open.
+  const competing = await fac.request.post(base + '/api/actions/produce', {
+    headers: { Origin: base, 'Idempotency-Key': crypto.randomUUID() },
+    data: {
+      id: 'OAT-ONLY', sku: 'OAT', product: 'Oat bar', units: 8,
+      inputs: [{ lotId: 'OAT-Y', grams: 400 }],
+    },
+  })
+  assert.equal(competing.status(), 201)
+  const draft = fac.getByRole('dialog')
+  const save = draft.getByRole('button', { name: 'Create batch' })
+  await show(draft, 'OAT-Y is unavailable. Clear its quantity to continue.')
+  assert(await save.isDisabled())
+  assert.equal(await draft.getByLabel('OAT-Y').inputValue(), '50')
+  assert.equal(await draft.getByLabel('SEED-X').inputValue(), '150')
+  await fill(draft, 'OAT-Y', '')
+  const [request] = await Promise.all([
+    fac.waitForRequest((req) => req.url().endsWith('/api/actions/produce')),
+    submit(fac, 'Create batch'),
+  ])
+  assert.deepEqual(request.postDataJSON().inputs, [{ lotId: 'SEED-X', grams: 150 }])
   for (const [from, to, id] of [
     [fac, depot, 'W1'],
     [depot, store, 'S1'],
   ]) {
-    await click(from, 'Dispatch')
+    await click(row(from, 'FRESH-12'), 'Dispatch')
     await from.getByLabel('Destination').selectOption(id)
     await fill(from, 'FRESH-12', 12)
     await submit(from, 'Dispatch stock')
@@ -176,7 +201,7 @@ async function accounts() {
   await click(store, 'Record sale')
   await fill(store, 'FRESH-12', 2)
   await submit(store, 'Record sale')
-  await click(mill, 'Report concern')
+  await click(row(mill, 'SEED-X'), 'Report concern')
   await fill(mill, 'Reason for reporting', 'Fictional test concern')
   await submit(mill, 'Report concern')
   await fac.locator('nav button').filter({ hasText: 'Recall center' }).click()
@@ -186,7 +211,7 @@ async function accounts() {
   await fac.locator('.metrics>div').filter({ hasText: 'Sold' }).getByText('2', { exact: true }).waitFor()
   await show(store, 'Blocked')
   console.log(
-    'Accounts-only passed: register, receive, make 12, dispatch twice, sell 2, recall 10 on site.',
+    'Accounts-only passed: register, receive, preserve draft after depletion, make 12, dispatch twice, sell 2, recall 10 on site.',
   )
   return fac
 }
